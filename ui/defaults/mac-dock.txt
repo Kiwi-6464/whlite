@@ -1,0 +1,24 @@
+Layout.IconSize	i	48
+Layout.Magnify	i	150
+Layout.MagRadius	i	120
+Layout.MagStyle	s	mac
+Layout.Spacing	i	6
+Layout.ShowLauncher	i	1
+Layout.ShowQuick	i	1
+Layout.ShowTrash	i	1
+Layout.ShowMusic	i	1
+Info.ShowClock	i	1
+Info.ShowBattery	i	1
+Info.ShowSystem	i	1
+Info.WeatherCity	s	
+Appearance.CornerRadius	i	20
+Appearance.ShowIndicators	i	1
+Behavior.AutoHide	i	1
+Behavior.TaskbarMode	s	hide
+Behavior.ReserveSpace	i	0
+Behavior.SeparateWindows	i	1
+Behavior.HideInFullscreen	i	1
+Behavior.BounceOnLaunch	i	1
+Behavior.ScrollVolume	i	1
+Behavior.GameMode	i	1
+Behavior.Pinned	s	

@@ -1,0 +1,13 @@
+Stats.Visible	i	0
+Stats.Position	s	topleft
+Stats.Scale	i	100
+Stats.Interval	s	1000
+Stats.Graph	i	1
+Stats.Cores	i	1
+Stats.ShowCpu	i	1
+Stats.ShowGpu	i	1
+Stats.ShowRam	i	1
+Stats.ShowNet	i	1
+Stats.ShowDisk	i	1
+Stats.ShowBattery	i	1
+Stats.ShowFps	i	1

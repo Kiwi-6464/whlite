@@ -1,0 +1,4 @@
+Launchpad.ReplaceWinKey	i	1
+Launchpad.IconSize	i	84
+Launchpad.Columns	i	7
+Launchpad.Rows	i	4

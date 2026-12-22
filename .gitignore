@@ -1,0 +1,9 @@
+third_party/WacOS/
+third_party/minhook.zip
+dist/
+backup/
+# own tries, recordings and browser profiles: never public
+scratch/
+tests/out/
+*.log
+__pycache__/

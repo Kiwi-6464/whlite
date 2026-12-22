@@ -1,0 +1,17 @@
+Pill.Size	s	medium
+Pill.Width	i	140
+Pill.Height	i	34
+Pill.OpenWidth	i	680
+Pill.OpenHeight	i	276
+Pill.Style	s	notch
+Pill.TopMargin	i	6
+Behavior.AlwaysVisible	i	1
+Behavior.ExpandOnHover	i	1
+Behavior.PopOnCharger	i	1
+Behavior.PopOnVolume	i	1
+Behavior.PopOnTrack	i	1
+Behavior.ScrollVolume	i	1
+Behavior.HideInFullscreen	i	1
+Content.ShowBattery	i	1
+Content.Use24h	i	1
+Content.ShowApp	i	1

@@ -1,0 +1,6 @@
+Wallpaper.Source	s	engine
+Wallpaper.File	s	
+Wallpaper.Fit	s	fill
+Wallpaper.Volume	i	0
+Wallpaper.PauseFullscreen	i	1
+Wallpaper.PauseBattery	i	0

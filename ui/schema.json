@@ -1,0 +1,1304 @@
+[
+ {
+  "id": "invisible-borders",
+  "name": "Invisible Window Borders",
+  "description": "Makes window borders invisible while keeping rounded corners",
+  "version": "1.0.0",
+  "author": "Bo0ii",
+  "host": "native",
+  "settings": [
+   {
+    "key": "SpecialWindows",
+    "name": "Apply to Special Windows",
+    "description": "Also apply to special windows like dialogs",
+    "group": "",
+    "default": false,
+    "type": "bool"
+   }
+  ]
+ },
+ {
+  "id": "mac-dock",
+  "name": "macOS Dock",
+  "description": "A floating, magnifying Dock with running indicators, replacing the Windows taskbar.",
+  "version": "1.0.0",
+  "author": "whlite",
+  "host": "tool",
+  "settings": [
+   {
+    "key": "Layout.IconSize",
+    "name": "Icon size",
+    "description": "Size of an icon in pixels (at 100% scaling).",
+    "group": "Layout",
+    "default": 48,
+    "type": "int"
+   },
+   {
+    "key": "Layout.Magnify",
+    "name": "Magnification (%)",
+    "description": "How large the icon under the cursor grows. 100 turns magnification off.",
+    "group": "Layout",
+    "default": 150,
+    "type": "int"
+   },
+   {
+    "key": "Layout.MagRadius",
+    "name": "Magnification reach (px)",
+    "description": "How many pixels around the cursor icons are affected.",
+    "group": "Layout",
+    "default": 120,
+    "type": "int"
+   },
+   {
+    "key": "Layout.MagStyle",
+    "name": "Magnification style",
+    "description": "",
+    "group": "Layout",
+    "default": "mac",
+    "type": "select",
+    "options": [
+     [
+      "mac",
+      "Grow (macOS)"
+     ],
+     [
+      "compact",
+      "Make room (the Dock keeps its width)"
+     ]
+    ]
+   },
+   {
+    "key": "Layout.Spacing",
+    "name": "Spacing",
+    "description": "Gap between icons in pixels.",
+    "group": "Layout",
+    "default": 6,
+    "type": "int"
+   },
+   {
+    "key": "Layout.ShowLauncher",
+    "name": "Show the app launcher",
+    "description": "First icon in the Dock. Opens the Launchpad (mod macOS Launchpad) or the Windows Start menu.",
+    "group": "Layout",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Layout.ShowQuick",
+    "name": "Show quick settings",
+    "description": "Icon for Wi-Fi, Bluetooth, volume and brightness (the Windows quick panel).",
+    "group": "Layout",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Layout.ShowTrash",
+    "name": "Show Recycle Bin",
+    "description": "Adds the Recycle Bin at the end of the Dock.",
+    "group": "Layout",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Layout.ShowMusic",
+    "name": "Show what plays",
+    "description": "The cover, title and artist of the music that plays (from the Dynamic Island), click to pause. The Dock takes its colour.",
+    "group": "Layout",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Info.ShowClock",
+    "name": "Time and date",
+    "description": "",
+    "group": "Info",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Info.ShowBattery",
+    "name": "Battery",
+    "description": "",
+    "group": "Info",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Info.ShowSystem",
+    "name": "Processor and memory",
+    "description": "",
+    "group": "Info",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Info.WeatherCity",
+    "name": "Town for the weather",
+    "description": "Empty shows no weather. The name of the town is sent to open-meteo.com, nothing else.",
+    "group": "Info",
+    "default": "",
+    "type": "text"
+   },
+   {
+    "key": "Appearance.CornerRadius",
+    "name": "Corner radius",
+    "description": "",
+    "group": "Appearance",
+    "default": 20,
+    "type": "int"
+   },
+   {
+    "key": "Appearance.ShowIndicators",
+    "name": "Show a dot under running apps",
+    "description": "",
+    "group": "Appearance",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Behavior.AutoHide",
+    "name": "Hide the Dock automatically",
+    "description": "Slides the Dock away until the cursor touches the bottom edge of the screen.",
+    "group": "Behavior",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Behavior.TaskbarMode",
+    "name": "Windows taskbar",
+    "description": "What to do with the Windows taskbar while the Dock runs. It is restored when the Dock is turned off.",
+    "group": "Behavior",
+    "default": "hide",
+    "type": "select",
+    "options": [
+     [
+      "hide",
+      "Hide it"
+     ],
+     [
+      "leave",
+      "Leave it alone"
+     ]
+    ]
+   },
+   {
+    "key": "Behavior.ReserveSpace",
+    "name": "Keep windows above the Dock",
+    "description": "Maximised windows stop above the Dock instead of going behind it.",
+    "group": "Behavior",
+    "default": false,
+    "type": "bool"
+   },
+   {
+    "key": "Behavior.SeparateWindows",
+    "name": "Show every window as its own icon",
+    "description": "Like the Windows taskbar. Off groups windows per app (click cycles through them).",
+    "group": "Behavior",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Behavior.HideInFullscreen",
+    "name": "Hide in fullscreen apps and games",
+    "description": "Gets out of the way while a fullscreen app or game is in front.",
+    "group": "Behavior",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Behavior.BounceOnLaunch",
+    "name": "Bounce icons while an app starts",
+    "description": "",
+    "group": "Behavior",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Behavior.ScrollVolume",
+    "name": "Scroll over an icon to change its volume",
+    "description": "The wheel over an app changes the volume of that app only, over quick settings the volume of the PC.",
+    "group": "Behavior",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Behavior.GameMode",
+    "name": "Game mode",
+    "description": "While a game or video fills the screen the Dock sleeps, uses as little power as Windows allows and gives its memory back.",
+    "group": "Behavior",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Behavior.Pinned",
+    "name": "Pinned apps",
+    "description": "Paths to .exe or .lnk files (or shell:AppsFolder\\AppUserModelId), separated by |. Empty uses a default set. Right-click an icon in the Dock to pin or unpin.",
+    "group": "Behavior",
+    "default": "",
+    "type": "text"
+   }
+  ]
+ },
+ {
+  "id": "mac-island",
+  "name": "macOS Dynamic Island",
+  "description": "A pill at the top of the screen: now playing with album art and controls, clock, system stats, volume and charger pop-ups.",
+  "version": "2.0.0",
+  "author": "whlite",
+  "host": "tool",
+  "settings": [
+   {
+    "key": "Pill.Size",
+    "name": "Size",
+    "description": "",
+    "group": "Pill",
+    "default": "medium",
+    "type": "select",
+    "options": [
+     [
+      "small",
+      "Small"
+     ],
+     [
+      "medium",
+      "Medium"
+     ],
+     [
+      "large",
+      "Large"
+     ]
+    ]
+   },
+   {
+    "key": "Pill.Width",
+    "name": "Width (px)",
+    "description": "",
+    "group": "Pill",
+    "default": 140,
+    "type": "int"
+   },
+   {
+    "key": "Pill.Height",
+    "name": "Height (px)",
+    "description": "",
+    "group": "Pill",
+    "default": 34,
+    "type": "int"
+   },
+   {
+    "key": "Pill.OpenWidth",
+    "name": "Open width (px)",
+    "description": "",
+    "group": "Pill",
+    "default": 680,
+    "type": "int"
+   },
+   {
+    "key": "Pill.OpenHeight",
+    "name": "Open height (px)",
+    "description": "",
+    "group": "Pill",
+    "default": 276,
+    "type": "int"
+   },
+   {
+    "key": "Pill.Style",
+    "name": "Shape",
+    "description": "",
+    "group": "Pill",
+    "default": "notch",
+    "type": "select",
+    "options": [
+     [
+      "notch",
+      "Notch (attached to the top edge)"
+     ],
+     [
+      "floating",
+      "Floating pill"
+     ]
+    ]
+   },
+   {
+    "key": "Pill.TopMargin",
+    "name": "Gap to the top edge (px)",
+    "description": "",
+    "group": "Pill",
+    "default": 6,
+    "type": "int"
+   },
+   {
+    "key": "Behavior.AlwaysVisible",
+    "name": "Always show the small pill",
+    "description": "Off hides the pill above the screen until the cursor touches the top edge.",
+    "group": "Behavior",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Behavior.ExpandOnHover",
+    "name": "Grow when the cursor is on the pill",
+    "description": "",
+    "group": "Behavior",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Behavior.PopOnCharger",
+    "name": "Pop-up when the charger is plugged in or out",
+    "description": "",
+    "group": "Behavior",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Behavior.PopOnVolume",
+    "name": "Pop-up when the volume changes",
+    "description": "",
+    "group": "Behavior",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Behavior.PopOnTrack",
+    "name": "Pop-up when the song changes",
+    "description": "",
+    "group": "Behavior",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Behavior.ScrollVolume",
+    "name": "Scroll on the small pill to change the volume",
+    "description": "When the pill is open, scrolling flips between its pages (music, clock, system, volume).",
+    "group": "Behavior",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Behavior.HideInFullscreen",
+    "name": "Hide in fullscreen apps and games",
+    "description": "",
+    "group": "Behavior",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Content.ShowBattery",
+    "name": "Show battery",
+    "description": "",
+    "group": "Content",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Content.Use24h",
+    "name": "24-hour clock",
+    "description": "",
+    "group": "Content",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Content.ShowApp",
+    "name": "Show the active app name",
+    "description": "",
+    "group": "Content",
+    "default": true,
+    "type": "bool"
+   }
+  ]
+ },
+ {
+  "id": "mac-launchpad",
+  "name": "macOS Launchpad",
+  "description": "Full-screen app grid with search, in place of the Windows Start menu. Opens with the Windows key or from the Dock.",
+  "version": "1.0.0",
+  "author": "whlite",
+  "host": "tool",
+  "settings": [
+   {
+    "key": "Launchpad.ReplaceWinKey",
+    "name": "Windows-toets opent de Launchpad",
+    "description": "Een losse tik op de Windows-toets opent de Launchpad in plaats van het Startmenu. Windows-toets + andere toetsen werken gewoon.",
+    "group": "Launchpad",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Launchpad.IconSize",
+    "name": "Icoongrootte (px)",
+    "description": "",
+    "group": "Launchpad",
+    "default": 84,
+    "min": 48,
+    "max": 128,
+    "type": "int"
+   },
+   {
+    "key": "Launchpad.Columns",
+    "name": "Kolommen",
+    "description": "",
+    "group": "Launchpad",
+    "default": 7,
+    "min": 4,
+    "max": 10,
+    "type": "int"
+   },
+   {
+    "key": "Launchpad.Rows",
+    "name": "Rijen",
+    "description": "",
+    "group": "Launchpad",
+    "default": 4,
+    "min": 2,
+    "max": 6,
+    "type": "int"
+   }
+  ]
+ },
+ {
+  "id": "mac-stats",
+  "name": "Stats overlay",
+  "description": "An overlay like MSI Afterburner's: CPU, GPU, memory, network, disk, battery and the frame rate of the game in front. Ctrl+Shift+F10 shows and hides it.",
+  "version": "1.0.0",
+  "author": "whlite",
+  "host": "tool",
+  "settings": [
+   {
+    "key": "Stats.Visible",
+    "name": "Tonen",
+    "description": "Ook te wisselen met Ctrl+Shift+F10.",
+    "group": "Stats",
+    "default": false,
+    "type": "bool"
+   },
+   {
+    "key": "Stats.Position",
+    "name": "Plaats",
+    "description": "",
+    "group": "Stats",
+    "default": "topleft",
+    "type": "select",
+    "options": [
+     [
+      "topleft",
+      "Linksboven"
+     ],
+     [
+      "topright",
+      "Rechtsboven"
+     ],
+     [
+      "bottomleft",
+      "Linksonder"
+     ],
+     [
+      "bottomright",
+      "Rechtsonder"
+     ]
+    ]
+   },
+   {
+    "key": "Stats.Scale",
+    "name": "Grootte",
+    "description": "",
+    "group": "Stats",
+    "default": 100,
+    "min": 60,
+    "max": 200,
+    "type": "int"
+   },
+   {
+    "key": "Stats.Interval",
+    "name": "Verversen",
+    "description": "",
+    "group": "Stats",
+    "default": "1000",
+    "type": "select",
+    "options": [
+     [
+      "500",
+      "Elke halve seconde"
+     ],
+     [
+      "1000",
+      "Elke seconde"
+     ],
+     [
+      "2000",
+      "Elke 2 seconden"
+     ]
+    ]
+   },
+   {
+    "key": "Stats.Graph",
+    "name": "Grafiekjes",
+    "description": "",
+    "group": "Stats",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Stats.Cores",
+    "name": "Balkjes per processorkern",
+    "description": "",
+    "group": "Stats",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Stats.ShowCpu",
+    "name": "Processor",
+    "description": "",
+    "group": "Stats",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Stats.ShowGpu",
+    "name": "Videokaart",
+    "description": "",
+    "group": "Stats",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Stats.ShowRam",
+    "name": "Geheugen",
+    "description": "",
+    "group": "Stats",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Stats.ShowNet",
+    "name": "Netwerk",
+    "description": "",
+    "group": "Stats",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Stats.ShowDisk",
+    "name": "Schijf",
+    "description": "",
+    "group": "Stats",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Stats.ShowBattery",
+    "name": "Batterij",
+    "description": "",
+    "group": "Stats",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Stats.ShowFps",
+    "name": "Beelden per seconde",
+    "description": "",
+    "group": "Stats",
+    "default": true,
+    "type": "bool"
+   }
+  ]
+ },
+ {
+  "id": "mac-wallpaper",
+  "name": "Wallpaper",
+  "description": "Plays your Wallpaper Engine wallpaper (video or image) itself: instant at startup, a fraction of the memory.",
+  "version": "1.0.0",
+  "author": "whlite",
+  "host": "tool",
+  "settings": [
+   {
+    "key": "Wallpaper.Source",
+    "name": "Bron",
+    "description": "",
+    "group": "Wallpaper",
+    "default": "engine",
+    "type": "select",
+    "options": [
+     [
+      "engine",
+      "Wallpaper Engine (je huidige wallpaper)"
+     ],
+     [
+      "file",
+      "Eigen bestand"
+     ]
+    ]
+   },
+   {
+    "key": "Wallpaper.File",
+    "name": "Eigen bestand",
+    "description": "Volledig pad naar een video (mp4, webm, mkv, mov) of afbeelding (jpg, png, bmp, gif). Alleen bij Bron = Eigen bestand.",
+    "group": "Wallpaper",
+    "default": "",
+    "type": "text"
+   },
+   {
+    "key": "Wallpaper.Fit",
+    "name": "Passen op het scherm",
+    "description": "",
+    "group": "Wallpaper",
+    "default": "fill",
+    "type": "select",
+    "options": [
+     [
+      "fill",
+      "Vullen (randen worden bijgesneden)"
+     ],
+     [
+      "fit",
+      "Passend (zwarte randen)"
+     ],
+     [
+      "stretch",
+      "Uitrekken"
+     ]
+    ]
+   },
+   {
+    "key": "Wallpaper.Volume",
+    "name": "Volume",
+    "description": "0 is stil. Geluid van een achtergrond is meestal ongewenst.",
+    "group": "Wallpaper",
+    "default": 0,
+    "min": 0,
+    "max": 100,
+    "type": "int"
+   },
+   {
+    "key": "Wallpaper.PauseFullscreen",
+    "name": "Pauzeren als een venster het scherm bedekt",
+    "description": "Bij een volledig scherm, een gemaximaliseerd venster of de Launchpad staat de video stil en kost niets.",
+    "group": "Wallpaper",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Wallpaper.PauseBattery",
+    "name": "Pauzeren op batterij",
+    "description": "Spaart stroom als de laptop niet aan de lader zit, maar dan staat de wallpaper stil.",
+    "group": "Wallpaper",
+    "default": false,
+    "type": "bool"
+   }
+  ]
+ },
+ {
+  "id": "mac-widgets",
+  "name": "Desktop widgets",
+  "description": "Clock, calendar, system monitor and more on the desktop. Sits on top of the wallpaper (also Wallpaper Engine) and below every window.",
+  "version": "1.0.0",
+  "author": "whlite",
+  "host": "tool",
+  "settings": [
+   {
+    "key": "Widgets.Clock",
+    "name": "Digitale klok",
+    "description": "",
+    "group": "Widgets",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Widgets.Analog",
+    "name": "Analoge klok",
+    "description": "",
+    "group": "Widgets",
+    "default": false,
+    "type": "bool"
+   },
+   {
+    "key": "Widgets.Calendar",
+    "name": "Kalender",
+    "description": "",
+    "group": "Widgets",
+    "default": false,
+    "type": "bool"
+   },
+   {
+    "key": "Widgets.System",
+    "name": "Systeemmonitor",
+    "description": "",
+    "group": "Widgets",
+    "default": false,
+    "type": "bool"
+   },
+   {
+    "key": "Widgets.Battery",
+    "name": "Batterij",
+    "description": "",
+    "group": "Widgets",
+    "default": false,
+    "type": "bool"
+   },
+   {
+    "key": "Widgets.Note",
+    "name": "Notitie",
+    "description": "",
+    "group": "Widgets",
+    "default": false,
+    "type": "bool"
+   },
+   {
+    "key": "Widgets.Countdown",
+    "name": "Aftellen",
+    "description": "",
+    "group": "Widgets",
+    "default": false,
+    "type": "bool"
+   },
+   {
+    "key": "Widgets.Timer",
+    "name": "Focus-timer",
+    "description": "",
+    "group": "Widgets",
+    "default": false,
+    "type": "bool"
+   },
+   {
+    "key": "Widgets.World",
+    "name": "Wereldklok",
+    "description": "",
+    "group": "Widgets",
+    "default": false,
+    "type": "bool"
+   },
+   {
+    "key": "Widgets.Net",
+    "name": "Netwerksnelheid",
+    "description": "",
+    "group": "Widgets",
+    "default": false,
+    "type": "bool"
+   },
+   {
+    "key": "Widgets.Progress",
+    "name": "Voortgang van dag en jaar",
+    "description": "",
+    "group": "Widgets",
+    "default": false,
+    "type": "bool"
+   },
+   {
+    "key": "Widgets.Quote",
+    "name": "Spreuk van de dag",
+    "description": "",
+    "group": "Widgets",
+    "default": false,
+    "type": "bool"
+   },
+   {
+    "key": "Widgets.Storage",
+    "name": "Opslag",
+    "description": "",
+    "group": "Widgets",
+    "default": false,
+    "type": "bool"
+   },
+   {
+    "key": "Widgets.Claude",
+    "name": "Claude-gebruik",
+    "description": "",
+    "group": "Widgets",
+    "default": false,
+    "type": "bool"
+   },
+   {
+    "key": "Widgets.NoteText",
+    "name": "Tekst van de notitie",
+    "description": "",
+    "group": "Widgets",
+    "default": "Typ hier je notitie in de instellingen.",
+    "type": "text"
+   },
+   {
+    "key": "Size.Clock",
+    "name": "Digitale klok",
+    "description": "",
+    "group": "Size",
+    "default": "medium",
+    "type": "select",
+    "options": [
+     [
+      "small",
+      "Klein"
+     ],
+     [
+      "medium",
+      "Middel"
+     ],
+     [
+      "large",
+      "Groot"
+     ],
+     [
+      "xlarge",
+      "Extra groot"
+     ]
+    ]
+   },
+   {
+    "key": "Size.Analog",
+    "name": "Analoge klok",
+    "description": "",
+    "group": "Size",
+    "default": "medium",
+    "type": "select",
+    "options": [
+     [
+      "small",
+      "Klein"
+     ],
+     [
+      "medium",
+      "Middel"
+     ],
+     [
+      "large",
+      "Groot"
+     ],
+     [
+      "xlarge",
+      "Extra groot"
+     ]
+    ]
+   },
+   {
+    "key": "Size.Calendar",
+    "name": "Kalender",
+    "description": "",
+    "group": "Size",
+    "default": "medium",
+    "type": "select",
+    "options": [
+     [
+      "small",
+      "Klein"
+     ],
+     [
+      "medium",
+      "Middel"
+     ],
+     [
+      "large",
+      "Groot"
+     ],
+     [
+      "xlarge",
+      "Extra groot"
+     ]
+    ]
+   },
+   {
+    "key": "Size.System",
+    "name": "Systeemmonitor",
+    "description": "",
+    "group": "Size",
+    "default": "medium",
+    "type": "select",
+    "options": [
+     [
+      "small",
+      "Klein"
+     ],
+     [
+      "medium",
+      "Middel"
+     ],
+     [
+      "large",
+      "Groot"
+     ],
+     [
+      "xlarge",
+      "Extra groot"
+     ]
+    ]
+   },
+   {
+    "key": "Size.Battery",
+    "name": "Batterij",
+    "description": "",
+    "group": "Size",
+    "default": "medium",
+    "type": "select",
+    "options": [
+     [
+      "small",
+      "Klein"
+     ],
+     [
+      "medium",
+      "Middel"
+     ],
+     [
+      "large",
+      "Groot"
+     ],
+     [
+      "xlarge",
+      "Extra groot"
+     ]
+    ]
+   },
+   {
+    "key": "Size.Note",
+    "name": "Notitie",
+    "description": "",
+    "group": "Size",
+    "default": "medium",
+    "type": "select",
+    "options": [
+     [
+      "small",
+      "Klein"
+     ],
+     [
+      "medium",
+      "Middel"
+     ],
+     [
+      "large",
+      "Groot"
+     ],
+     [
+      "xlarge",
+      "Extra groot"
+     ]
+    ]
+   },
+   {
+    "key": "Size.Countdown",
+    "name": "Aftellen",
+    "description": "",
+    "group": "Size",
+    "default": "medium",
+    "type": "select",
+    "options": [
+     [
+      "small",
+      "Klein"
+     ],
+     [
+      "medium",
+      "Middel"
+     ],
+     [
+      "large",
+      "Groot"
+     ],
+     [
+      "xlarge",
+      "Extra groot"
+     ]
+    ]
+   },
+   {
+    "key": "Size.Timer",
+    "name": "Focus-timer",
+    "description": "",
+    "group": "Size",
+    "default": "medium",
+    "type": "select",
+    "options": [
+     [
+      "small",
+      "Klein"
+     ],
+     [
+      "medium",
+      "Middel"
+     ],
+     [
+      "large",
+      "Groot"
+     ],
+     [
+      "xlarge",
+      "Extra groot"
+     ]
+    ]
+   },
+   {
+    "key": "Size.World",
+    "name": "Wereldklok",
+    "description": "",
+    "group": "Size",
+    "default": "medium",
+    "type": "select",
+    "options": [
+     [
+      "small",
+      "Klein"
+     ],
+     [
+      "medium",
+      "Middel"
+     ],
+     [
+      "large",
+      "Groot"
+     ],
+     [
+      "xlarge",
+      "Extra groot"
+     ]
+    ]
+   },
+   {
+    "key": "Size.Net",
+    "name": "Netwerksnelheid",
+    "description": "",
+    "group": "Size",
+    "default": "medium",
+    "type": "select",
+    "options": [
+     [
+      "small",
+      "Klein"
+     ],
+     [
+      "medium",
+      "Middel"
+     ],
+     [
+      "large",
+      "Groot"
+     ],
+     [
+      "xlarge",
+      "Extra groot"
+     ]
+    ]
+   },
+   {
+    "key": "Size.Progress",
+    "name": "Voortgang",
+    "description": "",
+    "group": "Size",
+    "default": "medium",
+    "type": "select",
+    "options": [
+     [
+      "small",
+      "Klein"
+     ],
+     [
+      "medium",
+      "Middel"
+     ],
+     [
+      "large",
+      "Groot"
+     ],
+     [
+      "xlarge",
+      "Extra groot"
+     ]
+    ]
+   },
+   {
+    "key": "Size.Quote",
+    "name": "Spreuk van de dag",
+    "description": "",
+    "group": "Size",
+    "default": "medium",
+    "type": "select",
+    "options": [
+     [
+      "small",
+      "Klein"
+     ],
+     [
+      "medium",
+      "Middel"
+     ],
+     [
+      "large",
+      "Groot"
+     ],
+     [
+      "xlarge",
+      "Extra groot"
+     ]
+    ]
+   },
+   {
+    "key": "Size.Storage",
+    "name": "Opslag",
+    "description": "",
+    "group": "Size",
+    "default": "medium",
+    "type": "select",
+    "options": [
+     [
+      "small",
+      "Klein"
+     ],
+     [
+      "medium",
+      "Middel"
+     ],
+     [
+      "large",
+      "Groot"
+     ],
+     [
+      "xlarge",
+      "Extra groot"
+     ]
+    ]
+   },
+   {
+    "key": "Size.Claude",
+    "name": "Claude-gebruik",
+    "description": "",
+    "group": "Size",
+    "default": "large",
+    "type": "select",
+    "options": [
+     [
+      "small",
+      "Klein"
+     ],
+     [
+      "medium",
+      "Middel"
+     ],
+     [
+      "large",
+      "Groot"
+     ],
+     [
+      "xlarge",
+      "Extra groot"
+     ]
+    ]
+   },
+   {
+    "key": "Countdown.Name",
+    "name": "Waar tel je naartoe",
+    "description": "",
+    "group": "Countdown",
+    "default": "Vakantie",
+    "type": "text"
+   },
+   {
+    "key": "Countdown.Date",
+    "name": "Datum (jjjj-mm-dd)",
+    "description": "",
+    "group": "Countdown",
+    "default": "2027-07-01",
+    "type": "text"
+   },
+   {
+    "key": "Timer.Minutes",
+    "name": "Duur van de timer",
+    "description": "",
+    "group": "Timer",
+    "default": 25,
+    "min": 1,
+    "max": 120,
+    "type": "int"
+   },
+   {
+    "key": "World.Cities",
+    "name": "Steden (gescheiden door komma's)",
+    "description": "Kies uit: Amsterdam, Londen, Parijs, New York, Los Angeles, Chicago, Toronto, Tokio, Seoul, Beijing, Singapore, Sydney, Auckland, Dubai, Delhi, Moskou, Sao Paulo.",
+    "group": "World",
+    "default": "Londen, New York, Tokio",
+    "type": "text"
+   },
+   {
+    "key": "Behavior.HoldToMove",
+    "name": "Vergrendeld tot je lang indrukt",
+    "description": "Aan: widgets staan vast. Houd een widget even ingedrukt, dan wiebelen ze en kun je ze slepen, verwijderen of van grootte veranderen. Uit: je kunt ze altijd direct slepen.",
+    "group": "Behavior",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Behavior.DesktopMenu",
+    "name": "Lang op het bureaublad indrukken opent de widgetgalerij",
+    "description": "",
+    "group": "Behavior",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Behavior.HoldTime",
+    "name": "Hoe lang indrukken",
+    "description": "",
+    "group": "Behavior",
+    "default": "medium",
+    "type": "select",
+    "options": [
+     [
+      "short",
+      "Kort"
+     ],
+     [
+      "medium",
+      "Middel"
+     ],
+     [
+      "long",
+      "Lang"
+     ]
+    ]
+   },
+   {
+    "key": "Behavior.Snap",
+    "name": "Raster",
+    "description": "Aan: een widget klikt bij het slepen vast op een raster, en tegen de rand van het scherm.",
+    "group": "Behavior",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Behavior.GridSize",
+    "name": "Rastergrootte",
+    "description": "",
+    "group": "Behavior",
+    "default": "medium",
+    "type": "select",
+    "options": [
+     [
+      "small",
+      "Klein"
+     ],
+     [
+      "medium",
+      "Middel"
+     ],
+     [
+      "large",
+      "Groot"
+     ]
+    ]
+   },
+   {
+    "key": "Behavior.Use24h",
+    "name": "24-uursklok",
+    "description": "",
+    "group": "Behavior",
+    "default": true,
+    "type": "bool"
+   },
+   {
+    "key": "Behavior.ShowSeconds",
+    "name": "Seconden tonen",
+    "description": "",
+    "group": "Behavior",
+    "default": false,
+    "type": "bool"
+   }
+  ]
+ }
+]

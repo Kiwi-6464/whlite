@@ -1,0 +1,6 @@
+Genie.Style	s	genie
+Genie.Duration	i	650
+Genie.Minimize	i	1
+Genie.Restore	i	1
+Genie.Open	i	1
+Genie.Front	i	1

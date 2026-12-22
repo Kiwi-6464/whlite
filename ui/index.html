@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>whlite instellingen</title>
+<link rel="icon" id="fav" href="">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root { color-scheme: dark;
+  --side: rgba(255,255,255,.035); --card: rgba(255,255,255,.06); --line: rgba(255,255,255,.075); --line2: rgba(255,255,255,.18); --text: #fff; --dim: #b9bfcb;
+  --hover: rgba(255,255,255,.09); --sel: #2f74e6; --accent: #2f86ff; --ok: #4be38a; --off: rgba(255,255,255,.28); --ctl: rgba(0,0,0,.24); --danger: #ffaba3; --shadow: none; }
+* { box-sizing: border-box; } html, body { height: 100%; margin: 0; } button { font: inherit; color: inherit; }
+body { font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--text); background: radial-gradient(1100px 700px at 100% -10%, #2c3a52, transparent 70%), radial-gradient(900px 700px at 0% 110%, #272d40, transparent 70%), #191b21; display: grid; grid-template-columns: 252px 1fr; overflow: hidden; }
+svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+aside { background: var(--side); padding: 18px 12px; display: flex; flex-direction: column; overflow-y: auto; border-right: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 16px; } .brand img { width: 30px; height: 30px; border-radius: 8px; } .brand b { font: 600 16px "Segoe UI Variable Display", "Segoe UI", sans-serif; }
+.nav { display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 9px; margin: 1px 0; border: 0; border-radius: 10px; background: none; cursor: pointer; text-align: left; }
+.nav:hover { background: var(--hover); } .nav.sel { background: var(--sel); font-weight: 600; box-shadow: var(--shadow); } .nav span.n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .nav.off span.n { color: var(--dim); }
+.nav small { color: var(--dim); font-size: 12px; font-weight: 400; }
+.ic { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #fff; background: linear-gradient(160deg, var(--a, #8b94a3), var(--b, #5a6270)); flex: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.28); } .ic svg { width: 18px; height: 18px; } .off > .ic { filter: grayscale(1) opacity(.6); }
+.gap { height: 14px; } .spacer { flex: 1; } .saved { color: var(--dim); font-size: 12.5px; padding: 10px 9px 0; display: flex; gap: 7px; align-items: center; min-height: 30px; } .saved i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); } .saved.busy i { background: #e0a100; } .saved.bad i { background: var(--danger); }
+main { overflow-y: auto; padding: 34px 40px 60px; scrollbar-gutter: stable; } .wrap { max-width: 700px; margin: 0 auto; }
+h1 { font: 600 27px/1.2 "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -.02em; margin: 0; text-wrap: balance; } .lead { color: var(--dim); margin: 5px 0 0; max-width: 520px; }
+.head { display: flex; align-items: center; gap: 16px; margin-bottom: 26px; } .head > div { flex: 1; min-width: 0; } .head .ic { width: 56px; height: 56px; border-radius: 15px; } .head .ic svg { width: 36px; height: 36px; }
+.sec { margin: 0 0 26px; } .sec > h2 { font-size: 14px; font-weight: 600; margin: 0 0 9px 2px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 13px 18px; min-height: 62px; } .row + .row, .row + .fold, .fold .row { border-top: 1px solid var(--line); }
+.row .t { font-weight: 500; } .row .d { color: var(--dim); font-size: 13.5px; margin-top: 1px; max-width: 400px; } .row .c { display: flex; align-items: center; gap: 12px; flex: none; } label.row { cursor: pointer; } label.row:hover { background: var(--hover); }
+.sw { position: relative; width: 42px; height: 25px; flex: none; display: inline-block; } .sw input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+.sw b { position: absolute; inset: 0; border-radius: 99px; background: var(--off); transition: background .18s; } .sw b::after { content: ""; position: absolute; top: 2.5px; left: 2.5px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .18s cubic-bezier(.3,1.3,.6,1); }
+.sw input:checked + b { background: var(--accent); } .sw input:checked + b::after { transform: translateX(17px); } .sw input:focus-visible + b { outline: 2px solid #fff; outline-offset: 2px; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 210px; height: 26px; background: transparent; margin: 0; cursor: pointer; } input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: linear-gradient(to right, var(--accent) var(--p, 50%), var(--line2) var(--p, 50%)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: #fff; border: .5px solid rgba(0,0,0,.14); box-shadow: 0 1px 4px rgba(0,0,0,.28); } .val { min-width: 56px; text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
+input[type=text], input[type=search], input[type=date], select { height: 38px; padding: 0 11px; border-radius: 9px; border: 1px solid var(--line2); background: var(--ctl); color: var(--text); font: inherit; width: 220px; } select option { background: #24272f; } ::placeholder { color: var(--dim); opacity: .8; }
+.seg { display: inline-flex; background: var(--ctl); border-radius: 10px; padding: 3px; gap: 2px; } .seg button { border: 0; background: none; height: 32px; padding: 0 13px; border-radius: 7px; cursor: pointer; } .seg button.sel { background: rgba(255,255,255,.26); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); font-weight: 600; } 
+.btn { height: 38px; padding: 0 15px; border-radius: 9px; border: 1px solid var(--line2); background: var(--card); cursor: pointer; } .btn:hover { background: var(--hover); } .btn.danger { color: var(--danger); }
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; } .tile { display: flex; align-items: center; gap: 13px; padding: 15px 16px; min-height: 72px; } .tile > button { flex: 1; min-width: 0; display: flex; gap: 13px; align-items: center; border: 0; background: none; text-align: left; cursor: pointer; padding: 0; border-radius: 8px; } .tile .ic { width: 44px; height: 44px; border-radius: 12px; } .tile .ic svg { width: 28px; height: 28px; } .tile b { display: block; font-weight: 600; } .tile small { color: var(--dim); font-size: 13.5px; line-height: 1.35; display: block; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 15px 18px; } .chip { height: 38px; padding: 0 14px 0 11px; display: inline-flex; gap: 7px; align-items: center; border-radius: 99px; border: 1px solid var(--line2); background: none; cursor: pointer; } .chip::before { content: "+"; width: 13px; color: var(--dim); text-align: center; } .chip[aria-pressed=true] { background: var(--accent); border-color: transparent; color: #fff; } .chip[aria-pressed=true]::before { content: "\2713"; color: #fff; } .chip:not([aria-pressed=true]):hover { background: var(--hover); }
+.master { display: flex; align-items: center; gap: 11px; color: var(--dim); }
+.find { position: relative; margin: 0 0 12px; } .find input { width: 100%; padding-left: 36px; background: var(--card); } .find svg { position: absolute; left: 11px; top: 10px; color: var(--dim); pointer-events: none; }
+.hit { width: 100%; border: 0; background: none; text-align: left; cursor: pointer; justify-content: flex-start; gap: 14px; } .hit:hover { background: var(--hover); } .hit > div { flex: 1; } .hit small { color: var(--dim); }
+.flash { animation: flash 1.8s ease; } @keyframes flash { 0%, 55% { background: color-mix(in srgb, var(--accent) 20%, transparent); } }
+.sub { padding: 18px 18px 7px; font-weight: 600; border-top: 1px solid var(--line); } .sub + .row { border-top: 0; }
+.scene { height: 196px; margin: 0 0 26px; border-radius: 16px; position: relative; overflow: hidden; background: radial-gradient(circle at 80% 0%, #7fb4e6, transparent 55%), radial-gradient(circle at 20% 110%, #29407c, transparent 60%), #4672b4; box-shadow: 0 0 0 1px var(--line2); }
+.g { position: absolute; border: .5px solid rgba(255,255,255,.5); box-shadow: 0 6px 18px rgba(0,0,0,.2); transition: all .16s; } .g { background: linear-gradient(rgba(255,255,255,.26), rgba(255,255,255,.10)), rgba(20,24,60,.24); color: #fff; }
+.dk { bottom: 13px; left: 50%; transform: translateX(-50%); display: flex; align-items: flex-end; padding: 7px 9px 10px; max-width: 96%; } .dk u { flex: none; border-radius: 23%; position: relative; background: linear-gradient(160deg, var(--a), var(--b)); } .dk u.on::after { content: ""; position: absolute; left: calc(50% - 2px); bottom: -6px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; } .dk span { font-size: 10.5px; line-height: 1.2; padding: 4px 8px; border-radius: 8px; background: rgba(128,128,140,.24); white-space: nowrap; align-self: center; text-align: center; }
+.isl { left: 50%; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; font-weight: 600; }
+.fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .24s ease; } .fold > div { overflow: hidden; min-height: 0; visibility: hidden; transition: visibility .24s; } .fold.open { grid-template-rows: 1fr; } .fold.open > div { visibility: visible; }
+.wps { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; padding: 16px; max-height: 420px; overflow-y: auto; } .wp { cursor: pointer; border-radius: 11px; overflow: hidden; border: 0; padding: 0; background: var(--ctl); position: relative; text-align: left; box-shadow: 0 0 0 1px var(--line); } .wp:hover { box-shadow: 0 0 0 2px var(--line2); } .wp.sel { box-shadow: 0 0 0 2.5px var(--accent); }
+.wp img, .wp .ph { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--ctl); } .wp .ph { display: flex; align-items: center; justify-content: center; color: var(--dim); } .wp .n { padding: 7px 10px 8px; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wp .tag { position: absolute; top: 7px; right: 7px; font-size: 11px; padding: 1px 7px; border-radius: 7px; background: rgba(0,0,0,.62); color: #fff; }
+.toast { position: fixed; bottom: 22px; left: calc(50% + 126px); transform: translate(-50%, 16px); background: #2b2f39; border: 1px solid var(--line2); color: #fff; border-radius: 12px; padding: 10px 12px 10px 17px; box-shadow: 0 10px 30px rgba(0,0,0,.3); opacity: 0; transition: .2s; pointer-events: none; display: flex; gap: 14px; align-items: center; max-width: 480px; } .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; } .toast button { border: 0; background: rgba(255,255,255,.16); height: 30px; padding: 0 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+#lost { display: none; position: fixed; top: 0; left: 0; right: 0; background: #b3261a; color: #fff; padding: 9px; text-align: center; z-index: 99; } .note { color: var(--dim); font-size: 13.5px; padding: 0 2px; margin: 8px 0 0; }
+@media (max-width: 780px) { body { grid-template-columns: 62px 1fr; } .find, .brand b, .nav span.n, .nav small, .saved { display: none; } .toast { left: 50%; } main { padding: 24px 18px 50px; } .tiles { grid-template-columns: 1fr; } .row { flex-wrap: wrap; gap: 8px 24px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="lost" role="alert">Verbinding met whlite verbroken. Sluit dit venster en open de instellingen opnieuw via het whlite-icoon in het systeemvak.</div>
+<aside>
+  <div class="brand"><img id="brandImg" alt=""><b>whlite</b></div>
+  <div class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg><input type="search" id="find" placeholder="Zoek een instelling" aria-label="Zoek een instelling" autocomplete="off"></div>
+  <nav id="nav" aria-label="Onderdelen"></nav>
+  <div class="spacer"></div>
+  <div class="saved" id="saved" role="status"><i></i><span>Alles is opgeslagen</span></div>
+</aside>
+<main><div class="wrap" id="main"></div></main>
+<div class="toast" id="toast" role="status"><span></span><button id="undo">Ongedaan maken</button></div>
+
+<script>
+const K = new URLSearchParams(location.search).get('k') || '';
+const H = { 'X-Token': K };
+const $ = (s, el = document) => el.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v); }
+  for (const kid of kids.flat()) if (kid != null) e.append(kid instanceof Node ? kid : document.createTextNode(kid)); return e; };
+
+// ---- icons (one stroke style everywhere)
+const IC = {
+  home: '<path fill="#fff" stroke="none" d="M12 3.300 3.300 10.500a1 1 0 0 0-.3.800V18.500A2.300 2.300 0 0 0 5.300 20.800h3.900v-5.300a2.800 2.800 0 0 1 5.600 0v5.300h3.900a2.300 2.300 0 0 0 2.300-2.300v-7.200a1 1 0 0 0-.3-.800z"/>',
+  dock: '<g fill="#fff" stroke="none"><rect x="1.8" y="8.2" width="20.4" height="8.8" rx="3" opacity=".4"/><rect x="3.900" y="10.400" width="4.400" height="4.400" rx="1.400"/><rect x="9.800" y="10.400" width="4.400" height="4.400" rx="1.400"/><rect x="15.700" y="10.400" width="4.400" height="4.400" rx="1.400"/></g>',
+  island: '<g fill="#fff" stroke="none"><rect x="2" y="4" width="20" height="16" rx="3.2" opacity=".38"/><path d="M6.5 4h11v2.6a3.4 3.4 0 0 1-3.4 3.4H9.900a3.4 3.4 0 0 1-3.4-3.4z"/><rect x="7" y="14" width="10" height="1.900" rx=".95"/></g>',
+  grid: '<g fill="#fff" stroke="none"><circle cx="5.6" cy="5.6" r="2.300"/><circle cx="12" cy="5.6" r="2.300"/><circle cx="18.4" cy="5.6" r="2.300"/><circle cx="5.6" cy="12" r="2.300"/><circle cx="12" cy="12" r="2.300"/><circle cx="18.4" cy="12" r="2.300"/><g opacity=".5"><circle cx="5.6" cy="18.4" r="2.300"/><circle cx="12" cy="18.4" r="2.300"/><circle cx="18.4" cy="18.4" r="2.300"/></g></g>',
+  widgets: '<g fill="#fff" stroke="none"><rect x="2.800" y="2.800" width="8.600" height="8.600" rx="2.600"/><rect x="12.800" y="2.800" width="8.400" height="8.600" rx="2.600" opacity=".5"/><rect x="2.800" y="12.800" width="18.400" height="8.400" rx="2.600" opacity=".75"/></g><path d="M7.100 5.300v2.100l1.500 1" stroke="var(--b)" stroke-width="1.300"/>',
+  stats: '<g fill="#fff" stroke="none"><rect x="3.200" y="12.500" width="4.400" height="8" rx="1.600" opacity=".55"/><rect x="9.800" y="8" width="4.400" height="12.500" rx="1.600" opacity=".8"/><rect x="16.400" y="3.500" width="4.400" height="17" rx="1.600"/></g>',
+  window: '<rect x="3.500" y="5" width="17" height="14" rx="3.500" stroke="#fff" stroke-width="1.800" stroke-dasharray="3 2.600"/><rect x="7" y="8.500" width="10" height="7" rx="1.800" fill="#fff" stroke="none"/>',
+  wall: '<g fill="#fff" stroke="none"><rect x="2.500" y="4" width="19" height="16" rx="3.600" opacity=".42"/><circle cx="8" cy="9" r="2"/><path d="M4 18.600 9.800 12.500l3.400 3.300 2.600-2.500 4.500 4.600a3.500 3.500 0 0 1-2.400 1H6a3.500 3.500 0 0 1-2-.3z"/></g>',
+  tune: '<path d="M5 7h7M17 7h2M5 12h2M12 12h7M5 17h8M18 17h1" stroke="#fff" stroke-width="2"/><g fill="#fff" stroke="none"><circle cx="14.500" cy="7" r="2.300"/><circle cx="9.500" cy="12" r="2.300"/><circle cx="15.500" cy="17" r="2.300"/></g>',
+  find: '<circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/>',
+  cog: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>',
+};
+const icon = n => el('span', { html: `<svg viewBox="0 0 24 24">${IC[n]}</svg>`, style: 'display:contents' });
+
+// ---- the parts: [name, what it does, icon, colour]
+const MOD = {
+  'mac-dock': ['Dock', 'Je apps en vensters onderaan het scherm.', 'dock', '#4fa3ff', '#1560e8'],
+  'mac-island': ['Dynamic Island', 'Klok, muziek en snelkoppelingen bovenaan.', 'island', '#5c6272', '#1c1f27'],
+  'mac-launchpad': ['Launchpad', 'Al je apps in een raster.', 'grid', '#a58bff', '#6236e0'],
+  'mac-widgets': ['Widgets', 'Klok, kalender en meer op je bureaublad.', 'widgets', '#ffb347', '#ee6a1c'],
+  'mac-wallpaper': ['Wallpaper', 'Bewegende achtergrond, licht en snel.', 'wall', '#3fd3b8', '#0a8a86'],
+  'mac-stats': ['Statistieken', 'Snelheid en beelden per seconde in beeld.', 'stats', '#ff7a7f', '#d5303f'],
+  'invisible-borders': ['Vensterranden', 'Haalt de rand rond vensters weg.', 'window', '#7f93b2', '#45567a'],
+};
+const ORDER = Object.keys(MOD);
+// key -> [name, description, min, max, unit]
+const SET = {
+  'mac-dock': {
+    'Layout.IconSize': ['Icoongrootte', null, 28, 96, 'px'],
+    'Layout.Magnify': ['Vergroting', 'Hoe groot het icoon onder de muis wordt. 100 zet vergroting uit.', 100, 250, '%'],
+    'Layout.MagRadius': ['Bereik van de vergroting', 'Hoever naast de muis icoontjes nog meegroeien (bij Groeien).', 40, 300, 'px'],
+    'Layout.MagStyle': ['Soort vergroting', 'Groeien: zoals op een Mac wordt de Dock breder. Ruimte maken: de buren gaan een beetje opzij en de Dock houdt zijn breedte.'],
+    'Layout.Spacing': ['Ruimte tussen iconen', null, 0, 20, 'px'],
+    'Layout.ShowLauncher': ['Launchpad-icoon tonen', 'Het eerste icoon in de Dock.'],
+    'Layout.ShowQuick': ['Snelle instellingen tonen', 'Icoon voor Wi-Fi, Bluetooth, volume en helderheid.'],
+    'Layout.ShowTrash': ['Prullenbak', 'Sleep bestanden erop om ze weg te gooien.'],
+    'Layout.ShowMusic': ['Muziek tonen', 'Hoes, titel en artiest van wat er speelt (via de Dynamic Island). Klik om te pauzeren, rechtsklik voor vorige en volgende. De Dock krijgt de kleur van de hoes.'],
+    'Info.ShowClock': ['Tijd en datum tonen', 'Klik klapt een kalender uit.'],
+    'Info.ShowBattery': ['Batterij tonen', 'Alleen op een laptop. Klik toont verbruik en resterende tijd.'],
+    'Info.ShowSystem': ['Processor en geheugen tonen', 'Klik toont de zwaarste programma\'s. Tegels verdwijnen vanzelf als er zoveel vensters open staan dat de iconen te klein zouden worden.'],
+    'Info.WeatherCity': ['Weer: jouw stad', 'Leeg is geen weer. Alleen de naam van de stad gaat naar open-meteo.com.'],
+    'Appearance.CornerRadius': ['Afronding', null, 0, 40, 'px'],
+    'Appearance.ShowIndicators': ['Stipje onder draaiende apps'],
+    'Behavior.AutoHide': ['Dock automatisch verbergen', 'Verschijnt weer als je de muis onderaan het scherm houdt.'],
+    'Behavior.TaskbarMode': ['Windows-taakbalk', 'De Dock vervangt de taakbalk. Verbergen voorkomt dat ze elkaar in de weg zitten.'],
+    'Behavior.ReserveSpace': ['Vensters boven de Dock houden', 'Maximaliseren laat dan ruimte voor de Dock vrij.'],
+    'Behavior.SeparateWindows': ['Elk venster als eigen icoon', 'Meerdere vensters van één app staan naast elkaar in de Dock.'],
+    'Behavior.HideInFullscreen': ['Verbergen in volledig scherm', 'Voor games en video.'],
+    'Behavior.BounceOnLaunch': ['Icoon laten stuiteren tijdens het starten'],
+    'Behavior.ScrollVolume': ['Volume met scrollen', 'Scroll boven een app om alleen het volume van die app te veranderen, boven snelle instellingen het volume van de pc.'],
+    'Behavior.GameMode': ['Spelmodus', 'Vult een game of video het scherm, dan slaapt de Dock: zuinigste stand van Windows en zijn geheugen terug.'],
+    'Behavior.Pinned': null,
+  },
+  'mac-island': {
+    'Pill.Width': ['Breedte (klein)', null, 80, 300, 'px'],
+    'Pill.Height': ['Hoogte (klein)', null, 24, 60, 'px'],
+    'Pill.Size': ['Grootte', 'Klein toont het hoogstnodige, groot de meeste info. Rechtsklikken op de Island kan ook.'],
+    'Pill.OpenWidth': ['Breedte (geopend)', null, 400, 900, 'px'],
+    'Pill.OpenHeight': ['Hoogte (geopend)', null, 160, 340, 'px'],
+    'Pill.Style': ['Vorm', 'Tegen de rand is zoals de notch van een MacBook.'],
+    'Pill.TopMargin': ['Afstand tot de bovenrand', 'Alleen bij de zwevende pil.', 0, 30, 'px'],
+    'Behavior.AlwaysVisible': ['Altijd tonen', 'Uit: verschijnt als je de bovenrand van het scherm raakt.'],
+    'Behavior.ExpandOnHover': ['Openen als je erover gaat', 'Uit: de Island opent met een klik.'],
+    'Behavior.PopOnCharger': ['Melding bij opladen'],
+    'Behavior.PopOnVolume': ['Melding bij volumewijziging'],
+    'Behavior.PopOnTrack': ['Melding bij nieuw nummer'],
+    'Behavior.ScrollVolume': ['Scrollen verandert het volume', 'Op de kleine pil. Als de pil open is wissel je met scrollen van pagina.'],
+    'Behavior.HideInFullscreen': ['Verbergen in volledig scherm'],
+    'Content.ShowBattery': ['Batterij tonen'],
+    'Content.Use24h': ['24-uursklok'],
+    'Content.ShowApp': ['Actieve app tonen'],
+  },
+  'mac-launchpad': {
+    'Launchpad.ReplaceWinKey': ['Windows-toets opent de Launchpad', 'Een losse tik op de Windows-toets. Combinaties zoals Win+E werken gewoon.'],
+    'Launchpad.IconSize': ['Icoongrootte', null, 48, 128, 'px'],
+    'Launchpad.Columns': ['Kolommen', null, 4, 10, ''],
+    'Launchpad.Rows': ['Rijen', null, 2, 6, ''],
+  },
+  'mac-stats': {
+    'Stats.Visible': ['Tonen', 'Ook te wisselen met Ctrl+Shift+F10, ook in een spel.'],
+    'Stats.Position': ['Plaats op het scherm'],
+    'Stats.Scale': ['Grootte', null, 60, 200, '%'],
+    'Stats.Interval': ['Verversen'],
+    'Stats.Graph': ['Grafiekjes', 'Een kleine grafiek van de laatste minuut bij processor, videokaart en beelden per seconde.'],
+    'Stats.Cores': ['Balkjes per processorkern'],
+    'Stats.ShowCpu': ['Processor', 'Belasting, kloksnelheid en temperatuur (als Windows die geeft).'],
+    'Stats.ShowGpu': ['Videokaart', 'Belasting en geheugen.'],
+    'Stats.ShowRam': ['Geheugen'],
+    'Stats.ShowNet': ['Netwerk'],
+    'Stats.ShowDisk': ['Schijf'],
+    'Stats.ShowBattery': ['Batterij'],
+    'Stats.ShowFps': ['Beelden per seconde', 'Van het venster dat vooraan staat (spellen die DirectX gebruiken).'],
+  },
+  'mac-wallpaper': {
+    'Wallpaper.Source': ['Bron', 'Wallpaper Engine: de wallpaper die je daar nu hebt gekozen. Verandert die in Wallpaper Engine, dan volgt whlite vanzelf.'],
+    'Wallpaper.File': ['Eigen bestand', 'Volledig pad naar een video (mp4, webm, mkv, mov) of afbeelding.'],
+    'Wallpaper.Fit': ['Passen op het scherm'],
+    'Wallpaper.Volume': ['Volume', '0 is stil en zet het geluidsspoor helemaal uit, dat bespaart processortijd.', 0, 100, '%'],
+    'Wallpaper.PauseFullscreen': ['Pauzeren als een venster het scherm bedekt', 'Bij volledig scherm, een gemaximaliseerd venster of de Launchpad staat de video stil en kost niets.'],
+    'Wallpaper.PauseBattery': ['Pauzeren op batterij', 'Spaart stroom als de laptop niet aan de lader zit, maar dan staat de wallpaper stil.'],
+  },
+  'mac-widgets': {
+    'Widgets.Clock': ['Digitale klok', 'Grote klok met de datum.'],
+    'Widgets.Analog': ['Analoge klok'],
+    'Widgets.Calendar': ['Kalender', 'Maandoverzicht met vandaag gemarkeerd.'],
+    'Widgets.System': ['Systeemmonitor', 'Processor, geheugen en schijf.'],
+    'Widgets.Battery': ['Batterij', 'Ring met het percentage en of de laptop oplaadt.'],
+    'Widgets.Note': ['Notitie', 'Een kaartje met je eigen tekst.'],
+    'Widgets.Countdown': ['Aftellen', 'Aantal dagen tot een datum naar keuze.'],
+    'Widgets.Timer': ['Focus-timer', 'Tik op de widget om te starten of te pauzeren.'],
+    'Widgets.World': ['Wereldklok', 'De tijd in andere steden.'],
+    'Widgets.Net': ['Netwerksnelheid', 'Download en upload met een grafiekje.'],
+    'Widgets.Progress': ['Voortgang van dag en jaar', 'Ringen voor dag, week, maand en jaar.'],
+    'Widgets.Quote': ['Spreuk van de dag', 'Elke dag een andere.'],
+    'Widgets.Storage': ['Opslag', 'Vrije ruimte op je schijven.'],
+    'Widgets.Claude': ['Claude-gebruik', 'Je Claude Code-statistieken zoals in het dashboard: sessies, berichten, tokens, reeksen en activiteitskaart. Klik op de tabs en knoppen om te wisselen.'],
+    'Widgets.NoteText': ['Tekst van de notitie'],
+    'Countdown.Name': ['Waar tel je naartoe'],
+    'Countdown.Date': ['Datum'],
+    'Timer.Minutes': ['Duur van de timer', null, 1, 120, 'min'],
+    'World.Cities': ['Steden', 'Gescheiden door komma\'s, maximaal vier. Kies uit Amsterdam, Londen, Parijs, New York, Los Angeles, Chicago, Toronto, Tokio, Seoul, Beijing, Singapore, Sydney, Auckland, Dubai, Delhi, Moskou, Sao Paulo.'],
+    'Size.Clock': ['Digitale klok', 'Ook te wisselen met rechtsklikken op de widget zelf.'],
+    'Size.Analog': ['Analoge klok'],
+    'Size.Calendar': ['Kalender'],
+    'Size.System': ['Systeemmonitor'],
+    'Size.Battery': ['Batterij'],
+    'Size.Note': ['Notitie'],
+    'Size.Storage': ['Opslag'],
+    'Size.Claude': ['Claude-gebruik'],
+    'Size.Quote': ['Spreuk van de dag'],
+    'Size.Progress': ['Voortgang'],
+    'Size.Net': ['Netwerksnelheid'],
+    'Size.World': ['Wereldklok'],
+    'Size.Timer': ['Focus-timer'],
+    'Size.Countdown': ['Aftellen'],
+    'Behavior.Snap': ['Raster', 'Aan: een widget klikt bij het slepen vast op een raster en tegen de rand van het scherm. Tijdens het slepen zie je de rasterpunten.'],
+    'Behavior.GridSize': ['Rastergrootte'],
+    'Behavior.HoldToMove': ['Vergrendeld tot je lang indrukt', 'Aan: widgets staan vast. Houd een widget even ingedrukt, dan wiebelen ze en kun je ze slepen, verwijderen (rode knop) of van grootte veranderen. Klik ernaast of druk Esc om klaar te zijn. Uit: je kunt ze altijd direct slepen.'],
+    'Behavior.DesktopMenu': ['Widgetgalerij openen met lang indrukken', 'Houd een lege plek op het bureaublad ingedrukt: een overzicht met alle widgets verschijnt, waar je ze met één tik toevoegt of weghaalt.'],
+    'Behavior.HoldTime': ['Hoe lang indrukken'],
+    'Behavior.Use24h': ['24-uursklok'],
+    'Behavior.ShowSeconds': ['Seconden tonen'],
+  },
+  'invisible-borders': { 'SpecialWindows': ['Ook speciale vensters', 'Zoals dialoogvensters.'] },
+};
+// What a page shows. main: always. more: only after "Standaardinstellingen" is switched off. What is in neither is not worth a question and keeps its value.
+// A group is [title, keys]; chips: a row of on/off buttons.
+const PAGE = {
+  'mac-dock': { main: [['Uiterlijk', ['Layout.IconSize', 'Layout.Magnify']], ['Tegels in de Dock', { chips: { 'Layout.ShowMusic': 'Muziek', 'Info.ShowClock': 'Tijd', 'Info.ShowSystem': 'Processor en geheugen', 'Info.ShowBattery': 'Batterij' } }, ['Info.WeatherCity']], ['Gedrag', ['Behavior.AutoHide', 'Behavior.SeparateWindows']]],
+    more: ['#Vorm', 'Layout.MagStyle', 'Layout.Spacing', 'Appearance.CornerRadius', '#Iconen', 'Layout.ShowLauncher', 'Layout.ShowQuick', 'Layout.ShowTrash', 'Appearance.ShowIndicators', 'Behavior.BounceOnLaunch', '#Vensters en taakbalk', 'Behavior.TaskbarMode', 'Behavior.ReserveSpace', 'Behavior.HideInFullscreen', 'Behavior.ScrollVolume'] },
+  'mac-island': { main: [['Uiterlijk', ['Pill.Size', 'Pill.Style']], ['Gedrag', ['Behavior.AlwaysVisible', 'Behavior.ExpandOnHover']]],
+    more: ['Pill.TopMargin', '#Meldingen', 'Behavior.PopOnTrack', 'Behavior.PopOnVolume', 'Behavior.PopOnCharger', '#Wat je ziet', 'Content.ShowBattery', 'Content.ShowApp', 'Content.Use24h', '#Gedrag', 'Behavior.ScrollVolume', 'Behavior.HideInFullscreen'] },
+  'mac-launchpad': { main: [['Launchpad', ['Launchpad.ReplaceWinKey', 'Launchpad.IconSize']]], more: ['Launchpad.Columns', 'Launchpad.Rows'], note: 'Klik met rechts op een app in de Launchpad om die vast te maken.' },
+  'mac-widgets': { main: [['Op je bureaublad', { chips: { 'Widgets.Clock': 'Digitale klok', 'Widgets.Analog': 'Analoge klok', 'Widgets.Calendar': 'Kalender', 'Widgets.System': 'Systeem', 'Widgets.Battery': 'Batterij', 'Widgets.Note': 'Notitie', 'Widgets.Countdown': 'Aftellen', 'Widgets.Timer': 'Focus-timer', 'Widgets.World': 'Wereldklok', 'Widgets.Net': 'Netwerk', 'Widgets.Progress': 'Voortgang', 'Widgets.Quote': 'Spreuk', 'Widgets.Storage': 'Opslag', 'Widgets.Claude': 'Claude-gebruik' } }, ['Widgets.NoteText', 'Countdown.Name', 'Countdown.Date', 'Timer.Minutes', 'World.Cities']]],
+    more: ['Behavior.HoldToMove', 'Behavior.DesktopMenu', 'Behavior.Snap', 'Behavior.Use24h', 'Behavior.ShowSeconds'], note: 'Houd een widget even ingedrukt om die te verplaatsen. Met rechtsklikken kies je de grootte.' },
+  'mac-wallpaper': { main: [['Geluid en stroom', ['Wallpaper.Volume', 'Wallpaper.PauseFullscreen']], ['Eigen video of afbeelding', ['Wallpaper.File']]], more: ['Wallpaper.Fit', 'Wallpaper.PauseBattery'] },
+  'mac-stats': { main: [['Overlay', ['Stats.Visible', 'Stats.Position', 'Stats.Scale']], ['Wat je ziet', { chips: { 'Stats.ShowFps': 'Beelden per seconde', 'Stats.ShowCpu': 'Processor', 'Stats.ShowGpu': 'Videokaart', 'Stats.ShowRam': 'Geheugen', 'Stats.ShowNet': 'Netwerk', 'Stats.ShowDisk': 'Schijf', 'Stats.ShowBattery': 'Batterij' } }]], more: ['Stats.Interval', 'Stats.Graph', 'Stats.Cores'] },
+  'invisible-borders': { main: [['Vensters', ['SpecialWindows']]], more: [] },
+};
+// only shown when it does something: key -> [other key, value]
+const WHEN = { 'Pill.TopMargin': ['Pill.Style', 'floating'], 'Widgets.NoteText': ['Widgets.Note', 1], 'Countdown.Name': ['Widgets.Countdown', 1], 'Countdown.Date': ['Widgets.Countdown', 1], 'Timer.Minutes': ['Widgets.Timer', 1], 'World.Cities': ['Widgets.World', 1] };
+const OPT = { mac: 'Groeien', compact: 'Ruimte maken', hide: 'Verbergen', leave: 'Laten staan', notch: 'Tegen de rand', floating: 'Zwevend', small: 'Klein', medium: 'Middel', large: 'Groot', fill: 'Vullen', fit: 'Passend', stretch: 'Uitrekken', topleft: 'Linksboven', topright: 'Rechtsboven', bottomleft: 'Linksonder', bottomright: 'Rechtsonder', 500: '2 keer per seconde', 1000: 'Elke seconde', 2000: 'Elke 2 seconden' };
+let schema = [], cfg = [], vals = {}, orig = {}, enabled = {}, origEnabled = {}, status = {}, page = 'home';
+
+// ---- settings file format: name \t i|s|b \t value, with \\ \n \r \t escapes
+const esc = s => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t');
+const unesc = s => s.replace(/\\(.)/g, (_, c) => ({ n: '\n', r: '\r', t: '\t' }[c] ?? c));
+function parseSettings(text) {
+  const m = new Map();
+  for (const line of text.split('\n')) { const p = line.replace(/\r$/, '').split('\t'); if (p.length < 3) continue;
+    m.set(unesc(p[0]), { t: p[1], v: p[1] === 'i' ? parseInt(p[2], 10) || 0 : p[1] === 's' ? unesc(p.slice(2).join('\t')) : p[2] }); }
+  return m;
+}
+const serialize = m => [...m].map(([k, o]) => `${esc(k)}\t${o.t}\t${o.t === 's' ? esc(String(o.v)) : o.v}`).join('\n') + '\n';
+
+const api = (path, opt = {}) => fetch(path, { ...opt, headers: { ...H, ...(opt.headers || {}) } });
+const getFile = async name => { const r = await api('/api/file?name=' + encodeURIComponent(name)); return r.ok ? r.text() : ''; };
+const putFile = (name, body) => api('/api/file?name=' + encodeURIComponent(name), { method: 'PUT', body });
+const action = name => api('/api/action?name=' + name, { method: 'POST' });
+
+function toast(msg, undo) { const t = $('#toast'); t.firstChild.textContent = msg; const b = $('#undo'); b.style.display = undo ? '' : 'none'; b.onclick = () => { t.classList.remove('show'); undo(); }; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), undo ? 9000 : 3500); }
+
+function parseCfg(text) { return text.split('\n').map(l => l.replace(/\r$/, '')).filter(l => l && !l.startsWith('#')).map(l => { const p = l.split('\t'); return { id: p[0], dll: p[1], include: p[2], exclude: p[3], disabled: p[4] === '1' }; }); }
+const serializeCfg = () => '# id\tdll\tinclude\texclude\tdisabled\n' + cfg.map(c => [c.id, c.dll, c.include, c.exclude, enabled[c.id] ? '0' : '1'].join('\t')).join('\n') + '\n';
+
+let saving = false;
+async function readMod(m) {
+  const r = await api('/api/file?name=' + encodeURIComponent(`settings/${m.id}.txt`)); if (!r.ok) throw new Error('HTTP ' + r.status);
+  const map = parseSettings(await r.text());
+  for (const s of m.settings) if (s.type !== 'array' && !map.has(s.key)) map.set(s.key, { t: s.type === 'text' || s.type === 'select' ? 's' : 'i', v: s.type === 'bool' ? +!!s.default : s.default });
+  return map;
+}
+const same = (a, b) => !!a && !!b && String(a.v) === String(b.v);
+const changedKeys = id => [...vals[id].keys()].filter(k => !same(vals[id].get(k), orig[id].get(k)));
+// The mods save things themselves too (pinned apps, positions, the size of the Island). Take those over; only what was changed on this page stays.
+async function pull(m) {
+  const now = await readMod(m), mine = changedKeys(m.id).map(k => [k, vals[m.id].get(k)]);
+  const other = now.size !== orig[m.id].size || [...now].some(([k, o]) => !same(o, orig[m.id].get(k)));
+  orig[m.id] = now; vals[m.id] = new Map(now); for (const [k, o] of mine) vals[m.id].set(k, o);
+  return other;
+}
+let held = false; addEventListener('pointerdown', () => held = true, true); for (const e of ['pointerup', 'pointercancel', 'blur']) addEventListener(e, () => held = false, true);
+const quiet = () => !held && !/^(INPUT|SELECT)$/.test((document.activeElement || {}).tagName === 'INPUT' && /^(range|checkbox)$/.test(document.activeElement.type) ? '' : (document.activeElement || {}).tagName || '');   // redrawing would take a slider or text field out of the user's hands
+async function sync() {
+  if (saving || !schema.length || document.hidden) return;
+  let other = false; for (const m of schema) { if (saving) return; other = await pull(m) || other; }
+  if (other && quiet()) render();
+}
+async function load() {
+  const logo = `/logo.png?k=${encodeURIComponent(K)}`;
+  $('#brandImg').src = logo; $('#fav').href = logo;
+  schema = (await (await api('/schema.json')).json()).filter(m => MOD[m.id]).sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
+  cfg = parseCfg(await getFile('mods.cfg'));
+  for (const c of cfg) { enabled[c.id] = !c.disabled; origEnabled[c.id] = enabled[c.id]; }
+  await Promise.all([refreshStatus(), ...schema.map(async m => { vals[m.id] = await readMod(m); orig[m.id] = new Map(vals[m.id]); })]);
+  const p = new URLSearchParams(location.search).get('p'); if (p && MOD[p] || p === 'system') page = p;   // opened from the Dock, the Island or a widget: straight to its own page
+  renderNav(); render();
+}
+async function refreshStatus() {
+  try { status = Object.fromEntries((await (await api('/api/status')).text()).split('\n').filter(Boolean).map(l => l.split('='))); } catch {}
+}
+
+const dirtyMods = () => schema.filter(m => vals[m.id] && changedKeys(m.id).length).map(m => m.id);
+const dirtyEnabled = () => Object.keys(enabled).filter(id => enabled[id] !== origEnabled[id]);
+
+function mark(text, cls = '') { $('#saved').className = 'saved ' + cls; $('#saved span').textContent = text; }
+// every choice counts at once; a slider or text waits until it has been still for a moment
+function later(ms = 0) { mark('Opslaan\u2026', 'busy'); clearTimeout(later.h); later.h = setTimeout(() => turn(apply), ms); }
+function setVal(id, key, v, type, ms) { vals[id].set(key, { t: type, v }); later(ms); const s = $('#scene'); if (s && page === id) s.replaceChildren(...SCENE[id](k => val(id, k)).filter(Boolean)); }
+const val = (id, key) => { const o = vals[id] && vals[id].get(key); return o ? o.v : undefined; };
+
+const badge = id => { const m = MOD[id] || (id === 'home' ? [0, 0, 'home', '#6db4ff', '#2b6fe0'] : [0, 0, 'tune', '#98a1b2', '#5b6475']); return el('span', { class: 'ic', style: `--a:${m[3]};--b:${m[4]}`, 'aria-hidden': 'true' }, icon(m[2])); };
+function navItem(id, label, cls = '', extra = null) { return el('button', { class: `nav ${page === id ? 'sel' : ''} ${cls}`, 'aria-current': page === id ? 'page' : null, title: label, onclick: () => go(id) }, badge(id), el('span', { class: 'n' }, label), extra); }
+function renderNav() { $('#nav').replaceChildren(navItem('home', 'Overzicht'), el('div', { class: 'gap' }), ...schema.map(m => navItem(m.id, MOD[m.id][0], enabled[m.id] ? '' : 'off', enabled[m.id] ? null : el('small', {}, 'Uit'))), el('div', { class: 'gap' }), navItem('system', 'Systeem')); }
+function go(p) { $('#find').value = ''; page = p; renderNav(); render(); $('main').scrollTop = 0; }
+
+function toggle(checked, on, label) { const i = el('input', { type: 'checkbox', role: 'switch', 'aria-label': label, onchange: e => on(e.target.checked) }); i.checked = checked; return el('span', { class: 'sw' }, i, el('b')); }
+// picking a size also sets the measures that belong to it
+const SIZE_PRESET = { small: { 'Pill.Width': 120, 'Pill.Height': 30, 'Pill.OpenWidth': 540, 'Pill.OpenHeight': 206 }, medium: { 'Pill.Width': 140, 'Pill.Height': 34, 'Pill.OpenWidth': 680, 'Pill.OpenHeight': 276 }, large: { 'Pill.Width': 160, 'Pill.Height': 38, 'Pill.OpenWidth': 760, 'Pill.OpenHeight': 320 } };
+
+function control(m, s, meta) {
+  const id = m.id, v = val(id, s.key) ?? s.default, name = meta[0];
+  if (s.type === 'bool') return toggle(!!v, x => { setVal(id, s.key, +x, 'i'); }, name);
+  if (s.type === 'int') {
+    const [, , min, max, unit] = meta, show = x => x + (unit ? (unit === '%' ? '%' : ' ' + unit) : ''), out = el('span', { class: 'val' }, show(v)), r = el('input', { type: 'range', min, max, step: 1, value: v, 'aria-label': name });
+    const paint = () => r.style.setProperty('--p', ((r.value - min) / (max - min) * 100) + '%'); paint();
+    r.oninput = () => { paint(); out.textContent = show(r.value); setVal(id, s.key, parseInt(r.value, 10), 'i', 350); };
+    return el('div', { class: 'c' }, r, out);
+  }
+  if (s.type === 'select') {
+    const opts = s.options.map(([o, l]) => [o, OPT[o] || l]);
+    const pick = o => { setVal(id, s.key, o, 's'); if (s.key === 'Pill.Size' && SIZE_PRESET[o]) for (const k in SIZE_PRESET[o]) setVal(id, k, SIZE_PRESET[o][k], 'i'); render(); };
+    if (opts.length <= 3 && opts.every(o => o[1].length < 17)) return el('div', { class: 'seg', role: 'group', 'aria-label': name }, opts.map(([o, l]) => el('button', { class: String(v) === o ? 'sel' : '', 'aria-pressed': String(String(v) === o), onclick: () => pick(o) }, l)));
+    const sel = el('select', { 'aria-label': name, onchange: e => setVal(id, s.key, e.target.value, 's') }); for (const [o, l] of opts) { const x = el('option', { value: o }, l); if (String(v) === o) x.selected = true; sel.append(x); } return sel;
+  }
+  return el('input', { type: /Date$/.test(s.key) ? 'date' : 'text', value: v, 'aria-label': name, placeholder: s.key === 'Info.WeatherCity' ? 'Bijvoorbeeld Gent' : null, oninput: e => { if (s.key === 'Countdown.Date' && !e.target.value) return; setVal(id, s.key, e.target.value, 's', 800); if (s.key === 'Wallpaper.File') setVal(id, 'Wallpaper.Source', e.target.value ? 'file' : 'engine', 's', 800); } });
+}
+
+function setEnabled(id, on) { enabled[id] = on; renderNav(); render(); later(); }
+
+// the wallpapers downloaded in Wallpaper Engine (video and scene); a click sets the source and applies at once
+function wallpaperPicker(id) {
+  const grid = el('div', { class: 'wps' }), card = el('div', { class: 'card' }, grid), note = el('div', { class: 'd', style: 'padding:0 16px 14px' });
+  const sec = el('div', { class: 'sec' }, el('h2', {}, 'Kies je wallpaper'), card);
+  const cur = k => { const x = vals[id].get(k); return x ? x.v : ''; };
+  let items = [];
+  const pick = (src, file) => {
+    setVal(id, 'Wallpaper.Source', src, 's'); if (file) setVal(id, 'Wallpaper.File', file, 's');
+    paint(); later();
+  };
+  const tile = (sel, label, thumb, tag, on) => el('button', { class: 'wp' + (sel ? ' sel' : ''), title: label, 'aria-pressed': String(sel), onclick: on },
+    thumb, tag ? el('span', { class: 'tag' }, tag) : null, el('div', { class: 'n' }, label));
+  function paint() {
+    const follow = cur('Wallpaper.Source') !== 'file', file = (cur('Wallpaper.File') || '').toLowerCase();
+    grid.replaceChildren(tile(follow, 'Volg Wallpaper Engine', el('div', { class: 'ph' }, icon('wall')), '', () => pick('engine')),
+      ...items.map(w => tile(!follow && file === w.file.toLowerCase(), w.title,
+        el('img', { src: `/api/wpthumb?id=${w.id}&k=${encodeURIComponent(K)}`, loading: 'lazy', alt: '' }), w.type === 'video' ? 'video' : 'scene', () => pick('file', w.file))));
+  }
+  paint();
+  api('/api/wallpapers').then(r => r.text()).then(txt => {
+    const all = txt.split('\n').filter(Boolean).map(l => { const [wid, title, type, file] = l.split('\t'); return { id: wid, title, type, file }; });
+    items = all.filter(w => w.type === 'video' || w.type === 'scene');
+    const skipped = all.length - items.length;
+    note.textContent = all.length ? `${items.length} wallpapers uit Wallpaper Engine.` + (skipped ? ` ${skipped} web- of programma-wallpapers kunnen hier niet afspelen en staan niet in de lijst.` : '') + ' Scenes worden als stilstaand beeld getoond (zonder effecten of beweging).'
+      : 'Geen gedownloade Wallpaper Engine-wallpapers gevonden. Download ze in Wallpaper Engine (Steam Workshop), dan staan ze hier.';
+    card.append(note); paint();
+  }).catch(() => {});
+  return sec;
+}
+
+
+// A small live picture on top of a page: it follows every choice at once.
+const APPS = [['#ffcf5c', '#f2a51a'], ['#58c1ff', '#1373e6'], ['#76dd8b', '#23a04b'], ['#ff8f8f', '#df3b4a'], ['#c49bff', '#7a45e0']];
+const px = o => Object.entries(o).map(([k, v]) => `${k}:${typeof v === 'number' ? Math.round(v) + 'px' : v}`).join(';');
+const hhmm = () => new Date().toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
+const SCENE = {
+  'mac-dock': g => { const s = +g('Layout.IconSize') * .72, big = Math.min(+g('Layout.Magnify') / 100, 2), gap = +g('Layout.Spacing') * .72, tile = x => el('span', { style: px({ 'margin-left': 6 }) }, x);
+    const icons = [g('Layout.ShowLauncher') && ['#8f7bff', '#5a35d8'], g('Layout.ShowQuick') && ['#9aa3b3', '#5f687a'], ...APPS, g('Layout.ShowTrash') && ['#e4e8ee', '#a9b2c0']].filter(Boolean), mid = icons.indexOf(APPS[2]);
+    return [el('div', { class: 'g dk', style: px({ 'border-radius': +g('Appearance.CornerRadius') * .8, gap }) }, icons.map((c, i) => { const w = s * (1 + (big - 1) * ({ 0: 1, 1: .55, 2: .15 }[Math.abs(i - mid)] || 0)); return el('u', { class: g('Appearance.ShowIndicators') && (i === mid || i === mid - 2) ? 'on' : '', style: `--a:${c[0]};--b:${c[1]};width:${w}px;height:${w}px` }); }),
+      g('Layout.ShowMusic') ? tile('\u266A Muziek') : null, g('Info.WeatherCity') ? tile('7\u00B0') : null, g('Info.ShowSystem') ? tile('CPU 12%') : null, g('Info.ShowBattery') ? tile('83%') : null, g('Info.ShowClock') ? tile(hhmm()) : null)]; },
+  'mac-island': g => { const f = g('Pill.Style') === 'floating', lv = { small: 0, medium: 1, large: 2 }[g('Pill.Size')] ?? 1, w = [260, 320, 380][lv], h = [92, 108, 124][lv], top = f ? +g('Pill.TopMargin') + 4 : -1, r = f ? '22px' : '0 0 22px 22px', card = x => el('span', { style: 'flex:1;border-radius:12px;background:rgba(128,128,140,.22);height:70%;display:grid;place-items:center;font-size:12px' }, x);
+    return [el('div', { class: 'g isl', style: `top:${top}px;width:${[92, 108, 122][lv]}px;height:${[25, 28, 32][lv]}px;font-size:13px;border-radius:${f ? '99px' : '0 0 14px 14px'};left:20%` }, hhmm()), el('div', { class: 'g isl', style: `top:${top}px;width:${w}px;height:${h}px;border-radius:${r};left:64%;gap:9px;padding:0 14px` }, el('b', { style: 'flex:1.3;font-size:27px;text-align:center' }, hhmm()), card('Bestanden'), card('Screenshot'))]; },
+  'mac-launchpad': g => { const c = +g('Launchpad.Columns'), r = +g('Launchpad.Rows'), s = Math.min(+g('Launchpad.IconSize') * .24, 128 / r); return [el('div', { class: 'g', style: `inset:0;border:0` }), el('div', { style: `position:absolute;inset:14px 12%;display:grid;grid-template-columns:repeat(${c},1fr);place-items:center` }, Array.from({ length: c * r }, (_, i) => { const a = APPS[(i * 3 + (i / c | 0)) % 5]; return el('div', { style: `width:${s}px;height:${s}px;border-radius:23%;background:linear-gradient(160deg,${a[0]},${a[1]})` }); }))]; },
+  'mac-widgets': g => { const L = PAGE['mac-widgets'].main[0][1].chips, on = Object.keys(L).filter(k => g(k)); if (!on.length) return [el('div', { class: 'g isl', style: 'top:78px;padding:9px 18px;border-radius:12px' }, 'Kies hieronder je eerste widget')];
+    return [el('div', { style: 'position:absolute;inset:16px;display:flex;flex-wrap:wrap;gap:11px;align-content:flex-start' }, on.slice(0, 8).map(k => el('div', { class: 'g', style: 'position:static;border-radius:15px;height:76px;min-width:118px;padding:0 15px;display:grid;place-items:center;font-weight:600;font-size:' + (k === 'Widgets.Clock' ? 25 : 13) + 'px' }, k === 'Widgets.Clock' ? hhmm() : L[k])))]; },
+  'mac-stats': g => { const L = { 'Stats.ShowFps': '60 fps', 'Stats.ShowCpu': 'Processor 12%', 'Stats.ShowGpu': 'Videokaart 8%', 'Stats.ShowRam': 'Geheugen 49%', 'Stats.ShowNet': 'Netwerk 2 MB/s', 'Stats.ShowDisk': 'Schijf 1%', 'Stats.ShowBattery': 'Batterij 83%' }, p = g('Stats.Position') || '';
+    return [el('div', { class: 'g', style: `${p.includes('bottom') ? 'bottom' : 'top'}:12px;${p.includes('right') ? 'right' : 'left'}:12px;border-radius:10px;padding:7px 12px;font-size:${Math.min(16, 11.5 * g('Stats.Scale') / 100)}px;line-height:1.5;opacity:${g('Stats.Visible') ? 1 : .4}` }, Object.keys(L).filter(k => g(k)).map(k => el('div', {}, L[k])))]; },
+};
+
+// Search: every setting of every part, also the extra ones, in the words people use for them.
+const WORDS = { 'Layout.IconSize': 'groot klein', 'Layout.Magnify': 'zoom inzoomen vergrootglas', 'Behavior.AutoHide': 'verdwijnen taakbalk', 'Info.WeatherCity': 'temperatuur regen', 'Launchpad.ReplaceWinKey': 'startmenu windows toets', 'Wallpaper.Volume': 'geluid stil', 'Stats.ShowFps': 'fps game', 'Pill.Size': 'groot klein' };
+const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function findAll(q) {
+  const w = plain(q).split(/\s+/).filter(Boolean), hits = [];
+  const test = (name, extra, go) => { const n = plain(name), a = n + ' ' + plain(extra); if (w.every(x => a.includes(x))) hits.push({ name, go, score: w.every(x => n.includes(x)) ? 0 : 1 }); };
+  for (const m of schema) { const P = PAGE[m.id], T = MOD[m.id][0]; test(T, MOD[m.id][1] + ' instellingen', { id: m.id });
+    for (const k of [...P.main.flatMap(s => s.slice(1).flatMap(p => p.chips ? Object.keys(p.chips) : p)), ...P.more]) if (k[0] !== '#') { const c = P.main.flatMap(s => s.slice(1)).find(p => p.chips && p.chips[k]), t = SET[m.id][k] || [k]; test(c ? c.chips[k] : t[0], [T, t[0], t[1] || '', WORDS[k] || ''].join(' '), { id: m.id, k }); } }
+  for (const [n, x] of [['Starten met Windows', 'opstarten boot'], ['Tekstgrootte', 'letters groter lezen'], ['Verkenner herstarten', 'taakbalk'], ['whlite afsluiten', 'stoppen sluiten']]) test(n, x + ' systeem', { id: 'system' });
+  return hits.sort((a, b) => a.score - b.score).slice(0, 14);
+}
+function openHit(h) { $('#find').value = ''; if (h.k && PAGE[h.id].more.includes(h.k)) setOwn(h.id, true); go(h.id);
+  const r = h.k && $(`#main [data-k="${h.k}"]`); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('flash'); (r.matches('button') ? r : r.querySelector('button,input,select') || r).focus({ preventScroll: true }); } }
+function searchPage(q) {
+  const hits = findAll(q);
+  return [el('div', { class: 'head' }, el('div', {}, el('h1', {}, 'Zoeken'), el('p', { class: 'lead', role: 'status' }, hits.length ? `${hits.length} gevonden voor "${q}"` : `Niets gevonden voor "${q}". Probeer een ander woord, zoals "geluid" of "grootte".`))),
+    hits.length ? el('div', { class: 'card' }, hits.map(h => el('button', { class: 'row hit', onclick: () => openHit(h.go) }, badge(h.go.id), el('div', {}, el('div', { class: 't' }, h.name), h.go.k ? el('small', {}, MOD[h.go.id][0]) : null)))) : null].filter(Boolean);
+}
+// bigger letters for the whole page
+const setZoom = z => { try { localStorage.setItem('zoom', z); } catch {} document.body.style.zoom = z; document.body.style.height = 100 / z + 'vh'; };
+const zoom = () => { try { return localStorage.getItem('zoom') || '1'; } catch { return '1'; } };
+
+const visible = (id, key) => !WHEN[key] || String(val(id, WHEN[key][0])) === String(WHEN[key][1]);
+const std = s => s.type === 'bool' ? +!!s.default : s.default;
+const own = id => { try { return localStorage.getItem('own.' + id) === '1'; } catch { return false; } };   // the user opened the extra settings here
+const setOwn = (id, on) => { try { on ? localStorage.setItem('own.' + id, '1') : localStorage.removeItem('own.' + id); } catch {} };
+
+function modPage(m) {
+  const id = m.id, [name, desc] = MOD[id], P = PAGE[id], by = new Map(m.settings.map(s => [s.key, s])), meta = k => (SET[id] || {})[k] || [by.get(k).name, by.get(k).description];
+  const row = k => { const s = by.get(k); if (!s || !visible(id, k)) return null; const t = meta(k);
+    return el(s.type === 'bool' ? 'label' : 'div', { class: 'row', 'data-k': k }, el('div', {}, el('div', { class: 't' }, t[0]), t[1] ? el('div', { class: 'd' }, t[1]) : null), el('div', { class: 'c' }, control(m, s, t))); };
+  const chips = o => el('div', { class: 'chips' }, Object.entries(o).filter(([k]) => by.has(k)).map(([k, l]) => el('button', { class: 'chip', 'data-k': k, 'aria-pressed': String(!!val(id, k)), title: meta(k)[1], onclick: () => { setVal(id, k, val(id, k) ? 0 : 1, 'i'); render(); } }, l)));
+  const out = [el('div', { class: 'head' }, badge(id), el('div', {}, el('h1', {}, name), el('p', { class: 'lead' }, desc)), el('label', { class: 'master' }, enabled[id] ? 'Aan' : 'Uit', toggle(enabled[id], v => setEnabled(id, v), name + ' gebruiken')))];
+  if (!enabled[id]) return [...out, el('div', { class: 'card' }, el('div', { class: 'row' }, el('div', {}, el('div', { class: 't' }, name + ' staat uit'), el('div', { class: 'd' }, 'Het gebruikt nu geen geheugen. Je instellingen blijven bewaard.')), el('button', { class: 'btn', onclick: () => setEnabled(id, true) }, 'Aanzetten')))];
+  if (SCENE[id]) out.push(el('div', { class: 'scene', id: 'scene', role: 'img', 'aria-label': 'Voorbeeld van ' + name }, SCENE[id](k => val(id, k))));
+  if (id === 'mac-wallpaper') out.push(wallpaperPicker(id));
+  for (const [title, ...parts] of P.main) { const kids = parts.flatMap(p => p.chips ? [chips(p.chips)] : p.map(row)).filter(Boolean); if (kids.length) out.push(el('div', { class: 'sec' }, el('h2', {}, title), el('div', { class: 'card' }, kids))); }
+  const more = P.more.filter(k => by.has(k)), lines = P.more.map(k => k[0] === '#' ? el('div', { class: 'sub' }, k.slice(1)) : row(k)).filter(Boolean);
+  if (more.length) {
+    const changed = more.filter(k => visible(id, k) && String(val(id, k)) !== String(std(by.get(k)))), open = own(id) || changed.length > 0;
+    const fold = el('div', { class: 'fold' + (open ? ' open' : '') }, el('div', {}, lines));
+    const flip = on => {
+      setOwn(id, !on); fold.classList.toggle('open', !on); if (!on) return;
+      const was = more.map(k => [k, val(id, k)]).filter(([k, v]) => String(v) !== String(std(by.get(k)))); if (!was.length) return;
+      const type = k => /^(bool|int)$/.test(by.get(k).type) ? 'i' : 's';
+      for (const [k] of was) setVal(id, k, std(by.get(k)), type(k)); setTimeout(render, 250);
+      toast('Teruggezet naar de standaard', () => { setOwn(id, true); for (const [k, v] of was) setVal(id, k, v, type(k)); render(); });
+    };
+    out.push(el('div', { class: 'sec' }, el('div', { class: 'card' }, el('label', { class: 'row' }, el('div', {}, el('div', { class: 't' }, 'Standaardinstellingen gebruiken'), el('div', { class: 'd' }, 'Zet dit uit om alles zelf in te stellen.')), el('div', { class: 'c' }, toggle(!open, flip, 'Standaardinstellingen gebruiken'))), fold)));
+  }
+  if (P.note) out.push(el('p', { class: 'note' }, P.note));
+  return out;
+}
+
+function homePage() {
+  return [el('div', { class: 'head' }, el('div', {}, el('h1', {}, 'Overzicht'), el('p', { class: 'lead' }, 'Zet aan wat je wilt gebruiken. Alles werkt meteen.'))),
+    el('div', { class: 'sec' }, el('h2', {}, 'Onderdelen'), el('div', { class: 'tiles' }, schema.map(m => el('div', { class: 'card tile ' + (enabled[m.id] ? '' : 'off') }, el('button', { onclick: () => go(m.id) }, badge(m.id), el('span', {}, el('b', {}, MOD[m.id][0]), el('small', {}, MOD[m.id][1]))), toggle(enabled[m.id], v => setEnabled(m.id, v), MOD[m.id][0])))))];
+}
+
+function systemPage() {
+  const row = (t, d, c) => el('div', { class: 'row' }, el('div', {}, el('div', { class: 't' }, t), el('div', { class: 'd' }, d)), el('div', { class: 'c' }, c));
+  return [el('div', { class: 'head' }, badge('system'), el('div', {}, el('h1', {}, 'Systeem'), el('p', { class: 'lead' }, 'Opstarten en afsluiten.'))),
+    el('div', { class: 'card' }, row('Tekstgrootte', 'Van dit venster.', el('div', { class: 'seg', role: 'group', 'aria-label': 'Tekstgrootte' }, [['1', 'Normaal'], ['1.15', 'Groot'], ['1.3', 'Extra groot']].map(([z, l]) => el('button', { class: zoom() === z ? 'sel' : '', 'aria-pressed': String(zoom() === z), onclick: () => { setZoom(z); render(); } }, l)))), row('Starten met Windows', 'De eerste keer vraagt Windows toestemming.', toggle(status.autostart === '1', async v => { await action(v ? 'autostart-on' : 'autostart-off'); status.autostart = v ? '1' : '0'; }, 'Starten met Windows')),
+      row('Verkenner herstarten', 'Helpt als de taakbalk raar doet.', el('button', { class: 'btn', onclick: async () => { await action('restart-shell'); toast('Verkenner wordt herstart'); } }, 'Herstarten')),
+      row('whlite afsluiten', 'Alles stopt en de Windows-taakbalk komt terug.', el('button', { class: 'btn danger', onclick: () => action('quit') }, 'Afsluiten')))];
+}
+
+function render() {
+  const q = ($('#find') || {}).value; if (q && q.trim()) { $('#main').replaceChildren(...searchPage(q.trim())); return; }
+  const m = schema.find(x => x.id === page), top = $('main').scrollTop, f = document.activeElement, at = f && $('#main').contains(f) ? [...$('#main').querySelectorAll('button,input,select')].indexOf(f) : -1;
+  $('#main').replaceChildren(...(page === 'home' ? homePage() : page === 'system' ? systemPage() : m ? modPage(m) : [])); $('main').scrollTop = top;
+  if (at >= 0) { const n = [...$('#main').querySelectorAll('button,input,select')][at]; if (n) n.focus({ preventScroll: true }); }   // the keyboard stays where it was
+}
+
+let queue = Promise.resolve();
+const turn = f => queue = queue.then(f).catch(() => {});   // reading and saving never cross each other
+async function apply() {
+  saving = true;
+  try {
+    const ok = r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r; };
+    for (const id of dirtyMods()) {
+      await pull(schema.find(m => m.id === id));
+      const sent = new Map(vals[id]); ok(await putFile(`settings/${id}.txt`, serialize(sent))); orig[id] = sent;   // what is changed during the saving stays a change
+    }
+    const e = dirtyEnabled();
+    if (e.length) { const sent = { ...enabled }; ok(await putFile('mods.cfg', serializeCfg())); for (const id of e) origEnabled[id] = sent[id]; }
+    ok(await action('apply'));
+    if (!dirtyMods().length && !dirtyEnabled().length) mark('Alles is opgeslagen'); else later(300);
+    setTimeout(async () => { const was = JSON.stringify(status); await refreshStatus(); if (JSON.stringify(status) !== was) { renderNav(); if (quiet()) render(); } }, 1500);
+  } catch (err) {
+    mark('Niet opgeslagen', 'bad'); toast('Opslaan lukte niet. Open de instellingen opnieuw via het whlite-icoon in het systeemvak.');
+  } finally { saving = false; }
+}
+let lost = false;
+setInterval(async () => {
+  try { const r = await api('/api/status'); if (!r.ok) throw 0; if (lost) { lost = false; $('#lost').style.display = 'none'; } turn(sync); }
+  catch { lost = true; $('#lost').style.display = 'block'; }
+}, 4000);
+addEventListener('focus', () => turn(sync));
+$('#find').oninput = render;
+addEventListener('keydown', e => {
+  const f = $('#find');
+  if ((e.ctrlKey && e.key === 'f') || (e.key === '/' && !e.target.matches('input'))) { e.preventDefault(); f.focus(); f.select(); }
+  else if (e.key === 'Escape' && f.value) { f.value = ''; render(); }
+  else if (e.key === 'Enter' && e.target === f) { const h = $('.hit'); if (h) h.click(); }
+});
+if (zoom() !== '1') setZoom(zoom());
+load().catch(e => { $('#main').textContent = 'Kon de instellingen niet laden: ' + e; });
+</script>
+</body>
+</html>
