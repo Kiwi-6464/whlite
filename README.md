@@ -10,7 +10,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Windows%2011-0078D4?style=for-the-badge" alt="Windows 11">
   <img src="https://img.shields.io/badge/C%2B%2B20-00599C?style=for-the-badge&logo=cplusplus&logoColor=white" alt="C++20">
-  <img src="https://img.shields.io/badge/Direct2D-6E40C9?style=for-the-badge" alt="Direct2D">
+  <img src="https://img.shields.io/badge/Direct2D-1F6FEB?style=for-the-badge" alt="Direct2D">
 </p>
 
 ## The Dock
