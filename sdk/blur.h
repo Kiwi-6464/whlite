@@ -1,46 +1,23 @@
-// What is behind one of our windows, blurred. Made here: on Windows build 26300 every blur Windows offers comes out black.
-// A copy of just that piece of the screen, shrunk to an eighth and smoothed; it stays in memory and goes nowhere.
+// The desktop behind the Launchpad: a copy taken once when it opens, shrunk to an eighth and strongly smoothed; it stays in memory and goes nowhere. (glass.h is the live glass.)
 #pragma once
-#include "gfx.h"
-#include <dwmapi.h>
-#include <algorithm>
-#include <atomic>
-#include <string>
-#include <vector>
-
-#ifndef WDA_EXCLUDEFROMCAPTURE
-#define WDA_EXCLUDEFROMCAPTURE 0x11
-#endif
+#include "glass.h"
 
 namespace wh {
 
-constexpr UINT WM_BEHIND = WM_APP + 77;   // to the window: there is a new picture, draw again
 constexpr int kBehindScale = 8;
-
-inline bool BlurOn() {   // follows the transparency switch of Windows and high contrast
-    static ULONGLONG next = 0; static bool on = true; ULONGLONG now = GetTickCount64();
-    if (now < next) return on;
-    next = now + 3000;
-    DWORD v = 1, n = sizeof(v); RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"EnableTransparency", RRF_RT_REG_DWORD, nullptr, &v, &n);
-    HIGHCONTRASTW hc = { sizeof(hc) }; SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof(hc), &hc, 0);
-    return on = v && !(hc.dwFlags & HCF_HIGHCONTRASTON);
-}
 
 class Behind {
    public:
-    ~Behind() { Stop(); gfx::Release(m_bmp); }
+    ~Behind() { gfx::Release(m_bmp); }
 
-    // Copies the screen at r (screen pixels). self: our own window when it is on screen there; it is left out of the copy, not off the screen.
-    void Grab(RECT r, HWND self = nullptr) {
+    // Copies the screen at r (screen pixels), just before our own window comes over it.
+    void Grab(RECT r) {
         int w = r.right - r.left, h = r.bottom - r.top; if (w < 8 || h < 8 || !BlurOn()) return;
         int sw = std::max(1, w / kBehindScale), sh = std::max(1, h / kBehindScale);
         BITMAPINFO bi = {}; bi.bmiHeader = { sizeof(BITMAPINFOHEADER), sw, -sh, 1, 32, BI_RGB }; void* px = nullptr;
         HDC s = GetDC(nullptr), a = CreateCompatibleDC(s), b = CreateCompatibleDC(s); HBITMAP full = CreateCompatibleBitmap(s, w, h), small_ = CreateDIBSection(s, &bi, DIB_RGB_COLORS, &px, nullptr, 0);
         HGDIOBJ oa = SelectObject(a, full), ob = SelectObject(b, small_);
-        bool hidden = self && SetWindowDisplayAffinity(self, WDA_EXCLUDEFROMCAPTURE);
-        if (hidden) { DwmFlush(); DwmFlush(); }
-        bool ok = (!self || hidden) && BitBlt(a, 0, 0, w, h, s, r.left, r.top, SRCCOPY);
-        if (hidden) SetWindowDisplayAffinity(self, WDA_NONE);
+        bool ok = BitBlt(a, 0, 0, w, h, s, r.left, r.top, SRCCOPY);
         if (ok) { SetStretchBltMode(b, HALFTONE); ok = StretchBlt(b, 0, 0, sw, sh, a, 0, 0, w, h, SRCCOPY); GdiFlush(); }
         if (ok && px) Put((const DWORD*)px, sw, sh);
         SelectObject(a, oa); SelectObject(b, ob); DeleteObject(full); DeleteObject(small_); DeleteDC(a); DeleteDC(b); ReleaseDC(nullptr, s);
@@ -76,34 +53,8 @@ class Behind {
         ReleaseSRWLockExclusive(&m_lock); return m_bmp;
     }
 
-    // For a window that stays on screen. Shown(true) just before it appears; from then on a new copy each time another window comes to the front or that window has moved.
-    // shortcut: a page that scrolls or a video behind it is not followed, use a real live blur once Windows draws one here again.
-    void Shown(HWND h, bool on) {
-        if (on == m_on) return;
-        m_on = on; m_win = h; if (!on) return;
-        RECT r; GetWindowRect(h, &r); Grab(r);
-        if (!m_ev) { m_ev = CreateEventW(nullptr, FALSE, FALSE, nullptr); m_thread = CreateThread(nullptr, 0, [](LPVOID p) -> DWORD { ((Behind*)p)->Watch(); return 0; }, this, 0, nullptr); }
-        SetEvent(m_ev);
-    }
-    void Stop() { if (!m_thread) return; m_quit = true; SetEvent(m_ev); WaitForSingleObject(m_thread, 1000); CloseHandle(m_thread); CloseHandle(m_ev); m_thread = m_ev = nullptr; }
-
    private:
-    struct Sign { HWND w; RECT r; RECT mine; };
-    Sign Now() { Sign s; memset(&s, 0, sizeof(s)); s.w = GetForegroundWindow(); if (s.w) GetWindowRect(s.w, &s.r); GetWindowRect(m_win, &s.mine); return s; }
-    void Watch() {
-        Sign done = Now(), last = done;
-        while (!m_quit) {
-            WaitForSingleObject(m_ev, m_on ? 200 : INFINITE); if (m_quit || !m_on) continue;
-            Sign s = Now(); bool still = !memcmp(&s, &last, sizeof(s)); last = s;
-            if (!still || !memcmp(&s, &done, sizeof(s))) continue;   // wait until the window has stopped moving
-            done = s; Grab(s.mine, m_win); PostMessageW(m_win, WM_BEHIND, 0, 0);
-        }
-    }
     SRWLOCK m_lock = SRWLOCK_INIT; std::vector<DWORD> m_px; int m_w = 0, m_h = 0; float m_lum = -1.f; bool m_new = false; ID2D1Bitmap* m_bmp = nullptr;
-    std::atomic<bool> m_on{ false }, m_quit{ false }; std::atomic<HWND> m_win{ nullptr }; HANDLE m_ev = nullptr, m_thread = nullptr;
 };
-
-inline Behind* g_back = nullptr;   // for the window being drawn: the picture, and where its top left corner lies in the window
-inline float g_backX = 0, g_backY = 0;
 
 }  // namespace wh

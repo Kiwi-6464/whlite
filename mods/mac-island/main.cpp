@@ -61,6 +61,7 @@
 #include "../../sdk/whlite_sdk.h"
 #include "../../sdk/gfx.h"
 #include "../../sdk/popup.h"
+#include "../../sdk/media.h"
 
 #include <windowsx.h>
 #include <mmsystem.h>
@@ -93,7 +94,7 @@ struct Cfg {
     float scale = 0.72f; int level = 1;
     bool notch = true, always = true, expand = true, charger = true, volume = true, track = true, scrollVol = true, hideFs = true, battery = true, h24 = true, app = true;
 } g_cfg;
-D2D1_COLOR_F Ink(float a) { if (a > 0.3f && wh::BlurOn()) a = std::min(a * 1.3f, std::max(a, 0.96f)); return D2D1::ColorF(1, 1, 1, a); }   // text and signs
+D2D1_COLOR_F Ink(float a) { return wh::SkinInk(a); }   // text and signs
 
 // ---- now playing (Windows media session: Spotify, browsers, players ...) ------------------------------------------------------
 // A worker thread talks to the WinRT session manager; the UI thread only copies the finished state.
@@ -222,7 +223,7 @@ struct View {
 } g_v;
 
 HWND g_win;
-gfx::Surface g_surf; wh::Behind g_behind;
+gfx::Surface g_surf; wh::Glass g_behind;
 RECT g_mon;
 int g_surfW, g_surfH;
 float g_dpi = 1.f;
@@ -360,7 +361,7 @@ void SyncMedia() {
 
 // What plays, for the Dock's music tile: one shared block in memory (title, artist, colour and a 96 px cover), so only this tool talks to
 // Windows' media sessions. The Dock gets a message when it changes.
-struct SharedMedia { unsigned magic, seq; int has, playing; float ar, ag, ab; wchar_t title[128], artist[128]; int cw, ch; unsigned char px[96 * 96 * 4]; };
+using wh::SharedMedia;
 void PublishMedia() {
     static HANDLE fm = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(SharedMedia), L"Local\\whlite-media");
     static SharedMedia* sm = fm ? (SharedMedia*)MapViewOfFile(fm, FILE_MAP_WRITE, 0, 0, sizeof(SharedMedia)) : nullptr;
@@ -377,7 +378,7 @@ void PublishMedia() {
     if (g_v.artWic && SUCCEEDED(F().wic->CreateBitmapScaler(&sc)) && SUCCEEDED(sc->Initialize(g_v.artWic, 96, 96, WICBitmapInterpolationModeFant)) &&
         SUCCEEDED(sc->CopyPixels(nullptr, 96 * 4, sizeof(sm->px), sm->px))) sm->cw = sm->ch = 96;
     if (sc) sc->Release();
-    sm->seq++; sm->magic = 0x4D454431u;
+    sm->seq++; sm->magic = wh::kMediaMagic;
     static UINT msg = RegisterWindowMessageW(L"whlite-media-changed");
     if (HWND dock = FindWindowW(L"whlite_mac_dock", L"Dock")) PostMessageW(dock, msg, 0, 0);
 }
@@ -502,7 +503,7 @@ D2D1_COLOR_F Good(bool ac, int pct) { return ac ? D2D1::ColorF(0.22f, 0.85f, 0.4
 bool g_invert;   // draw a glyph in the colour of the ground, on a filled button
 // transport icons, drawn so they stay sharp at any size: kind 0 previous, 1 play, 2 pause, 3 next
 void Glyph(ID2D1RenderTarget* rt, ID2D1SolidColorBrush* br, int kind, float cx, float cy, float s, float a) {
-    br->SetColor(g_invert ? D2D1::ColorF(0, 0, 0, a) : Ink(a));
+    br->SetColor(g_invert ? wh::SkinInkOut(a) : Ink(a));
     if (kind == 1) { D2D1_POINT_2F p[3] = { { cx - s * 0.36f, cy - s * 0.5f }, { cx + s * 0.52f, cy }, { cx - s * 0.36f, cy + s * 0.5f } }; Poly(rt, br, p, 3); }
     else if (kind == 2) {
         float w = s * 0.24f, h = s * 0.5f;
@@ -778,16 +779,8 @@ void Paint(ID2D1DeviceContext* rt) {
     rt->CreateSolidColorBrush(D2D1::ColorF(0, 0, 0, 0.14f), &br);
     float e = Ease(g_grow);
     if (g_peek > 0.01f) {
-        if (!g_cfg.notch) {   // a notch has no shadow: it would show as a dark rim
-            br->SetColor(D2D1::ColorF(0, 0, 0, 0.12f));
-            rt->FillRoundedRectangle({ D2D1::RectF(s.l - Px(3.f), s.t + Px(2.f), s.r + Px(3.f), s.b + Px(6.f)), s.rad + Px(3.f), s.rad + Px(3.f) }, br);
-        }
         D2D1_RECT_F body = D2D1::RectF(s.l, g_cfg.notch ? s.t - s.rad : s.t, s.r, s.b);
-        if (e > 0.02f) for (int i = 8; i >= 1; i--) {   // open it floats above the windows; only the visible rings, nothing under the body
-            float w = Px(2.4f), g = (i - 0.5f) * w; br->SetColor(D2D1::ColorF(0, 0, 0, 0.030f * e * (9 - i)));
-            rt->DrawRoundedRectangle({ D2D1::RectF(body.left - g, body.top - g, body.right + g, body.bottom + g), s.rad + g, s.rad + g }, br, w);
-        }
-        wh::SkinBody(rt, body, s.rad, g_dpi, 1.f, wh::PART_ISLAND);
+        wh::SkinBody(rt, body, s.rad, g_dpi, 1.f, wh::PART_ISLAND, nullptr, e);
 
         SYSTEMTIME t; GetLocalTime(&t);
         wchar_t tm[24];
@@ -852,10 +845,14 @@ void Paint(ID2D1DeviceContext* rt) {
 
 void Render() {
     if (!g_surf.W() || g_hidden) return;
-    g_behind.Shown(g_win, g_peek > 0.01f);
-    ID2D1DeviceContext* rt = g_surf.Begin();
+    if (g_peek > 0.01f) {   // what the glass looks at: closed only the pill, in steps so it seldom changes
+        Shape s = Geo(); const float q = 32.f, m = Px(20.f); RECT r = { 0, 0, g_surfW, g_surfH };
+        if (g_growT == 0.f && g_grow < 0.02f) r = { (LONG)(std::floor(std::max(0.f, s.l - m) / q) * q), 0, (LONG)(std::ceil(std::min((float)g_surfW, s.r + m) / q) * q), (LONG)(std::ceil(std::min((float)g_surfH, s.b + m) / q) * q) };
+        g_behind.On(g_win, r);
+    } else g_behind.Off();
+    g_behind.Take(); ID2D1DeviceContext* rt = g_surf.Begin();
     if (!rt) return;
-    wh::g_back = &g_behind; wh::g_backX = wh::g_backY = 0; Paint(rt); wh::g_back = nullptr;
+    wh::g_back = &g_behind; Paint(rt); wh::g_back = nullptr;
     g_surf.End();
     UpdateRegion();
 }
@@ -928,7 +925,7 @@ void Frame() {
     g_peek = std::clamp(g_peek, 0.f, 1.f); g_grow = std::clamp(g_grow, 0.f, 1.f);
     if (g_grow > 0.3f && (now - g_statTick) >= 1000) SampleStats();
     Render();
-    bool settled = g_peek == g_peekT && g_peekV == 0.f && g_grow == g_growT && g_growV == 0.f && g_evW == wantEv && g_evV == 0.f && g_scroll == g_scrollFrom && g_pageAnim == g_scroll && g_pageV == 0.f;
+    bool settled = g_peek == g_peekT && g_peekV == 0.f && g_grow == g_growT && g_growV == 0.f && g_evW == wantEv && g_evV == 0.f && g_scroll == g_scrollFrom && g_pageAnim == g_scroll && g_pageV == 0.f && !g_behind.Fading();
     if (!settled) { wh::Awake(); g_slowTimer = false; if (g_pacer.Start(g_win, kFrame)) KillTimer(g_win, kFrame); }
     else if (g_peek == 0.f) { g_pacer.Stop(); KillTimer(g_win, kFrame); g_ticking = false; timeEndPeriod(1); g_last = 0; }
     else {
@@ -965,7 +962,7 @@ void SeekTo(LONG x) {
 
 LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
-        case wh::WM_BEHIND: Kick(); return 0;
+        case wh::WM_BEHIND: if (!g_pacer.Running() && g_behind.News()) { Render(); if (g_behind.Fading()) Kick(); } return 0;   // what lies behind the glass changed
         case WM_TIMER:
             if (w == kFrame) Frame();
             else if (w == kPoll) {
@@ -998,7 +995,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
                     QUERY_USER_NOTIFICATION_STATE st = QUNS_ACCEPTS_NOTIFICATIONS;
                     SHQueryUserNotificationState(&st);
                     bool fs = g_cfg.hideFs && (st == QUNS_BUSY || st == QUNS_RUNNING_D3D_FULL_SCREEN || st == QUNS_PRESENTATION_MODE);
-                    if (fs != g_hidden) { g_hidden = fs; ShowWindow(g_win, fs ? SW_HIDE : SW_SHOWNA); }
+                    if (fs != g_hidden) { g_hidden = fs; ShowWindow(g_win, fs ? SW_HIDE : SW_SHOWNA); if (fs) g_behind.Off(); else Kick(); }
                     if (!g_hidden) SetWindowPos(g_win, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
                 }
                 if (!g_hidden && (EventActive() || g_tick % 75 == 0)) Kick();   // clock: once every ~15 s is enough
@@ -1081,7 +1078,7 @@ bool Init() {
 void SettingsChanged() { LoadCfg(); g_surfW = 0; Place(); Kick(); }
 
 void Uninit() {
-    g_pacer.Stop(); g_behind.Stop();
+    g_pacer.Stop(); g_behind.Off();
     g_stopMedia = true; if (g_wake) SetEvent(g_wake);
     if (g_mediaThread) { WaitForSingleObject(g_mediaThread, 1500); CloseHandle(g_mediaThread); }
     if (g_vol) g_vol->Release();

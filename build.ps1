@@ -27,6 +27,8 @@ if ($LASTEXITCODE) { throw "runtime failed" }
 & $clang -std=c++20 @common -static -mwindows -municode -x c++ "$root\src\loader.cpp" -x none "$root\src\whlite.res" -o "$out\whlite.exe" `
     -lshell32 -luser32 -lgdi32 -ladvapi32 -ldwmapi -lole32 -lshlwapi -lws2_32 -lbcrypt -luuid
 if ($LASTEXITCODE) { throw "loader failed" }
+# the shader of the glass, when it is newer than what was made of it
+if ((Get-Item "$root\sdk\glass.hlsl").LastWriteTime -gt (Get-Item "$root\sdk\glass_shader.h").LastWriteTime) { & "$root\sdk\glass.ps1" }
 # tool mods (standalone exes, static libc++): mods\<id>\main.cpp -> dist\mods\<id>\whlite.exe (same name as the loader: Task Manager groups them)
 New-Item -ItemType Directory -Force "$out\mods" | Out-Null
 Remove-Item "$out\mods\*.exe" -ErrorAction SilentlyContinue

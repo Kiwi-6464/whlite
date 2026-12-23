@@ -36,7 +36,7 @@ struct State {
     bool done = false, dirty = true;
     ULONGLONG t0 = 0;
     HWND hwnd = nullptr;
-    gfx::Surface surf; Behind back;
+    gfx::Surface surf; Glass back;
     IDWriteTextFormat* font = nullptr;
     int winX = 0, winY = 0;
     bool above = false;
@@ -111,10 +111,10 @@ inline void Paint(State& s, ID2D1DeviceContext* rt) {
 }
 
 inline void Draw(State& s) {
-    ID2D1DeviceContext* rt = s.surf.Begin();
+    s.back.Take(); ID2D1DeviceContext* rt = s.surf.Begin();
     if (!rt) return;
-    s.dirty = gfx::Ms() - s.t0 < 180;
-    g_back = &s.back; g_backX = g_backY = kMargin * s.dpi; Paint(s, rt); g_back = nullptr; s.surf.End();
+    g_back = &s.back; Paint(s, rt); g_back = nullptr; s.surf.End();
+    s.dirty = gfx::Ms() - s.t0 < 180 || s.back.Fading();
 }
 
 inline void Finish(State& s, int id) { if (s.done) return; s.done = true; s.result = id; if (GetCapture() == s.hwnd) ReleaseCapture(); }
@@ -123,6 +123,7 @@ inline LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
     State* s = (State*)GetWindowLongPtrW(h, GWLP_USERDATA);
     if (!s) return DefWindowProcW(h, msg, w, l);
     switch (msg) {
+        case WM_BEHIND: s->dirty = true; return 0;   // what lies behind the glass changed
         case WM_MOUSEMOVE: {
             int i = ItemAt(*s, (float)(short)LOWORD(l), (float)(short)HIWORD(l));
             if (i != s->hover) { s->hover = i; s->dirty = true; }
@@ -218,12 +219,12 @@ inline int ShowMenu(HWND owner, POINT anchor, std::vector<MenuItem> items, MenuA
     s.hwnd = h;
     SetWindowLongPtrW(h, GWLP_USERDATA, (LONG_PTR)&s);
     if (!s.surf.Create(h, ww, wh)) { DestroyWindow(h); s.font->Release(); s.head->Release(); s.fl->Release(); for (auto* b : s.bmps) if (b) b->Release(); return 0; }
-    SkinLook(s.back, (int)bx, (int)by, (int)W, (int)H);
     s.t0 = gfx::Ms();
     for (int k = 0; k < 4; k++) s.keys[k] = true;   // keys already held when the menu opens do not count
     Draw(s);
     ShowWindow(h, SW_SHOWNOACTIVATE);
     SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    s.back.On(h, { 0, 0, ww, wh });   // after it is on screen: the glass gets its picture while it comes up
     SetCapture(h);
     Pace().Start(h, 1);
     MSG m;

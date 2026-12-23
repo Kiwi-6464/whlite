@@ -1331,7 +1331,7 @@ namespace gal {
 constexpr float kCols = 4, kCellW = 176, kCellH = 118, kGap = 10, kPad = 18, kHead = 58;
 constexpr float kW = kPad * 2 + kCols * kCellW + (kCols - 1) * kGap;
 constexpr float kH = kHead + 4 * (kCellH + kGap) + kPad - kGap;
-struct St { HWND hwnd = nullptr; gfx::Surface surf; wh::Behind back; float dpi = 1; bool done = false, dirty = true, btnDown = true; int hover = -1; int action = 0; ULONGLONG t0 = 0; };
+struct St { HWND hwnd = nullptr; gfx::Surface surf; wh::Glass back; float dpi = 1; bool done = false, dirty = true, btnDown = true; int hover = -1; int action = 0; ULONGLONG t0 = 0; };
 
 D2D1_RECT_F Cell(int i) { float x = kPad + (i % 4) * (kCellW + kGap), y = kHead + (i / 4) * (kCellH + kGap); return D2D1::RectF(x, y, x + kCellW, y + kCellH); }
 D2D1_RECT_F BtnEdit() { return D2D1::RectF(kW - kPad - 190.f, 14.f, kW - kPad - 86.f, 44.f); }
@@ -1382,11 +1382,11 @@ void Paint(St& s, ID2D1DeviceContext* rt) {
     }
     g_forcePanel = false; g_edit = oldEdit;
     br->Release();
-    s.dirty = tt < 1.f;
+    s.dirty = tt < 1.f || s.back.Fading();
 }
 void Render(St& s) {
-    ID2D1DeviceContext* rt = s.surf.Begin(); if (!rt) return;
-    wh::g_back = &s.back; wh::g_backX = wh::g_backY = 26.f * s.dpi; Paint(s, rt); wh::g_back = nullptr; s.surf.End();
+    s.back.Take(); ID2D1DeviceContext* rt = s.surf.Begin(); if (!rt) return;
+    wh::g_back = &s.back; Paint(s, rt); wh::g_back = nullptr; s.surf.End();
 }
 
 LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
@@ -1396,6 +1396,7 @@ LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     auto lx = [&](LPARAM q) { return ((float)(short)LOWORD(q) - m) / s->dpi; };
     auto ly = [&](LPARAM q) { return ((float)(short)HIWORD(q) - m) / s->dpi; };
     switch (msg) {
+        case wh::WM_BEHIND: s->dirty = true; return 0;
         case WM_MOUSEMOVE: { int hv = Hit(lx(lp), ly(lp)); if (hv != s->hover) { s->hover = hv; s->dirty = true; } return 0; }
         case WM_LBUTTONUP: {
             int hv = Hit(lx(lp), ly(lp));
@@ -1437,10 +1438,10 @@ void OpenGallery(POINT at) {
     if (!h || !s.surf.Create(h, ww, wh2)) { if (h) DestroyWindow(h); g_gallery = false; return; }
     s.hwnd = h; s.t0 = gfx::Ms();
     SetWindowLongPtrW(h, GWLP_USERDATA, (LONG_PTR)&s);
-    s.back.Grab({ (int)(x + mg), (int)(y + mg), (int)(x + mg + W), (int)(y + mg + H) });
     gal::Render(s);
     ShowWindow(h, SW_SHOWNOACTIVATE);
     SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    s.back.On(h, { 0, 0, ww, wh2 });
     GalPace().Start(h, 1);
     MSG msg;
     while (!s.done && GetMessageW(&msg, nullptr, 0, 0)) {

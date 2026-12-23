@@ -18,11 +18,11 @@ static void Nets(std::vector<Net> v) { AcquireSRWLockExclusive(&g_lock); g_nets 
 int main() {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED); gfx::F().Init(); gfx::G().Init();
     g_netRun = FakeNet; g_radRun = FakeRadio; g_notify = GetDesktopWindow() ? CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, nullptr, nullptr) : nullptr;
-    Panel p; p.dpi = 1.25f; p.font = gfx::Font(L"Segoe UI Variable Text", 14.5f * p.dpi, DWRITE_FONT_WEIGHT_SEMI_BOLD); p.small = gfx::Font(L"Segoe UI Variable Text", 12.5f * p.dpi); p.icons = gfx::Font(L"Segoe Fluent Icons", 16.f * p.dpi); p.bigIcons = gfx::Font(L"Segoe Fluent Icons", 18.f * p.dpi);
+    Panel p; p.dpi = 1.25f; p.font = gfx::Font(L"Segoe UI Variable Text", 13.5f * p.dpi, DWRITE_FONT_WEIGHT_SEMI_BOLD); p.small = gfx::Font(L"Segoe UI Variable Text", 12.f * p.dpi); p.icons = gfx::Font(L"Segoe Fluent Icons", 16.f * p.dpi); p.bigIcons = gfx::Font(L"Segoe Fluent Icons", 19.f * p.dpi);
     for (auto* f : { p.icons, p.bigIcons }) { f->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER); f->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER); }
     p.font->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP); p.small->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP); p.font->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_FAR); p.small->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
     { DWRITE_TRIMMING tr = { DWRITE_TRIMMING_GRANULARITY_CHARACTER, 0, 0 }; p.font->SetTrimming(&tr, nullptr); p.small->SetTrimming(&tr, nullptr); }
-    g_wifi = 1; g_bt = 1; g_bright = 70; p.volume = 0.4f; p.battery = 80; wcscpy(g_ssid, L"Thuis"); p.ox = p.oy = 0;
+    g_wifi = 1; g_bt = 1; g_bright = 70; p.volume = 0.4f; p.battery = 80; wcscpy(g_ssid, L"Thuis"); p.ox = p.oy = 0; p.media = { 0, 1, 1, 1, 0.85f, 0.35f, 0.45f, L"Een liedje met een lange titel", L"Artiest" };
     auto shot = [&](const wchar_t* f) { CHECK(SUCCEEDED(ShotTo(f, (UINT)((kW + 2 * kMargin) * p.dpi), (UINT)((kH + 2 * kMargin) * p.dpi), D2D1::ColorF(0.35f, 0.42f, 0.50f), [&](ID2D1DeviceContext* rt) { Paint(p, rt); })), "drawing %ls", f); };
     shot(L"panel0.png");
 
@@ -56,10 +56,10 @@ int main() {
         s.font = p.small; s.head = p.small; s.fl = p.icons; float y = kPad; for (auto& it : s.items) { s.top.push_back(y); y += it.sep ? kSepH : kItemH; } s.h = y + kPad;
         g_netMsg[0] = 0; g_btScan = false; p.volume = 0.4f; p.prev = -1; p.scroll = p.scrollTo = 0; p.open = 1.f; p.pageT0 = 0;
         for (int k = 2; k < 3; k++) for (int back = 0; back < 3; back++) for (int i = 0; i < 3; i++) {
-            wh::g_glassLight = back == 0; UINT W = (UINT)((wh::cc::kW + 2 * wh::cc::kMargin) * 1.25f), H = (UINT)((wh::cc::kH + 2 * wh::cc::kMargin) * 1.25f);
+            UINT W = (UINT)((wh::cc::kW + 2 * wh::cc::kMargin) * 1.25f), H = (UINT)((wh::cc::kH + 2 * wh::cc::kMargin) * 1.25f);
             wchar_t f[40]; swprintf(f, 40, L"skin%d%d%d.png", k, back, i); p.page = i; p.sel = -1; p.selKey.clear(); p.typing = false;
             if (i == 1) { p.nets = { N(L"Thuis", 90, true, true), N(L"Buren", 70), N(L"Cafe", 50, false, false, false) }; p.sel = 1; p.selKey = L"Buren"; p.typing = true; }
-            CHECK(SUCCEEDED(ShotGlass(f, W, H, back, [&](ID2D1DeviceContext* rt) { if (i < 2) Paint(p, rt); else Paint(s, rt); }, 26 * 1.25f)), "look %d", k);
+            CHECK(SUCCEEDED(ShotGlass(f, W, H, back, [&](ID2D1DeviceContext* rt) { if (i < 2) Paint(p, rt); else Paint(s, rt); })), "look %d", k);
         }
         s.font = s.head = s.fl = nullptr;
     }

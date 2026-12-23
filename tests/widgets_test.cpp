@@ -22,7 +22,7 @@ int main() {
         swprintf(f, 40, L"claude%d.png", back); float cw = kDef[T_CLAUDE].w * g_dpi, ch = kDef[T_CLAUDE].h * g_dpi;
         if (FAILED(ShotGlass(f, (UINT)cw + 20, (UINT)ch + 20, back, [&](ID2D1DeviceContext* rt) { ID2D1SolidColorBrush* br = nullptr; rt->CreateSolidColorBrush(D2D1::ColorF(0, 0, 0, 0), &br); rt->SetTransform(D2D1::Matrix3x2F::Translation(10, 10)); DrawBody(T_CLAUDE, rt, br, cw, ch); rt->SetTransform(D2D1::Matrix3x2F::Identity()); br->Release(); }))) bad++;
         float m = 26.f * g_dpi; swprintf(f, 40, L"picker%d.png", back); gal::St s; s.dpi = g_dpi; s.hover = 2;
-        if (FAILED(ShotGlass(f, (UINT)(gal::kW * g_dpi + 2 * m), (UINT)(gal::kH * g_dpi + 2 * m), back, [&](ID2D1DeviceContext* rt) { gal::Paint(s, rt); }, m))) bad++;
+        if (FAILED(ShotGlass(f, (UINT)(gal::kW * g_dpi + 2 * m), (UINT)(gal::kH * g_dpi + 2 * m), back, [&](ID2D1DeviceContext* rt) { gal::Paint(s, rt); }))) bad++;
     }
     printf(bad ? "%d FAILED\n" : "ALL OK\n", bad); return bad;
 }

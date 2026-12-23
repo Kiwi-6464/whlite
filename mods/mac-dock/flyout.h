@@ -4,7 +4,7 @@
 // Part of main.cpp (same namespace); kept apart because it is a thing of its own.
 struct Proc { std::wstring name; double mb = 0, cpu = 0; int n = 0; };
 struct Fly {
-    HWND h = nullptr; std::unique_ptr<gfx::Surface> surf; std::unique_ptr<wh::Behind> back; TileKind kind = T_CLOCK;
+    HWND h = nullptr; std::unique_ptr<gfx::Surface> surf; std::unique_ptr<wh::Glass> back; TileKind kind = T_CLOCK;
     float w = 0, hgt = 0, ox = 0;              // size in dip; ox = where it grows from (window px)
     ULONGLONG t0 = 0; bool closing = false, dirty = true; int hover = 0, month = 0;
     struct Btn { D2D1_RECT_F r; int id; }; std::vector<Btn> btns;   // window px, noted while drawing
@@ -60,18 +60,15 @@ void FlySize() {
 
 void DrawFly(ID2D1DeviceContext* rt) {
     Fly& f = g_fly; f.btns.clear();
-    bool light = wh::SkinLight();
-    D2D1_COLOR_F ink = light ? D2D1::ColorF(0.07f, 0.07f, 0.08f, 1.f) : D2D1::ColorF(0.96f, 0.96f, 0.97f, 1.f), muted = ink, blue = D2D1::ColorF(0.04f, 0.50f, 1.f, 1.f), violet = D2D1::ColorF(0.70f, 0.42f, 1.f, 1.f); muted.a = 0.80f;
-    auto shade = [&](float a) { return light ? D2D1::ColorF(0, 0, 0, a * 0.8f) : D2D1::ColorF(1, 1, 1, a); };
+    D2D1_COLOR_F blue = D2D1::ColorF(0.04f, 0.50f, 1.f, 1.f), violet = D2D1::ColorF(0.70f, 0.42f, 1.f, 1.f);
     float t = std::min(1.f, (gfx::Ms() - f.t0) / (f.closing ? 120.f : 190.f)), e = 1.f - (1.f - t) * (1.f - t) * (1.f - t); if (f.closing) e = 1.f - e;
     float m = Px(kFlyM), W = Px(f.w), H = Px(f.hgt), sc = 0.92f + 0.08f * e;
     rt->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F(f.ox, m + H)));
+    wh::SkinBody(rt, D2D1::RectF(m, m, m + W, m + H), Px(18.f), Px(1.f), e);   // it decides which text fits on it
+    bool light = wh::SkinLight(); D2D1_COLOR_F ink = wh::SkinInk(1.f), muted = wh::SkinInk(0.62f); auto shade = [&](float a) { return wh::SkinInk(a); };
     if (e < 1.f) rt->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(), e), nullptr);
     ID2D1SolidColorBrush* b = nullptr; rt->CreateSolidColorBrush(D2D1::ColorF(0, 0, 0, 0), &b);
     if (b) {
-        float rad = Px(18.f);
-        wh::SkinBody(rt, D2D1::RectF(m, m, m + W, m + H), rad, Px(1.f), 1.f);
-
         float L = m + Px(18.f), R = m + W - Px(18.f);
         auto R4 = [&](float l, float y, float r, float h) { return D2D1::RectF(l, m + Px(y), r, m + Px(y + h)); };
         auto T = DWRITE_TEXT_ALIGNMENT_TRAILING; auto C = DWRITE_TEXT_ALIGNMENT_CENTER;
@@ -203,12 +200,19 @@ void FlyAction(int id) {
     g_fly.dirty = true;
 }
 
+void PaintFly() {
+    g_fly.back->Take(); g_fly.dirty = false;
+    if (auto* rt = g_fly.surf->Begin()) { wh::g_back = g_fly.back.get(); DrawFly(rt); wh::g_back = nullptr; g_fly.surf->End(); }
+    if (g_fly.back->Fading()) g_fly.dirty = true;
+}
+
 LRESULT CALLBACK FlyProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (h != g_fly.h) return DefWindowProcW(h, m, w, l);
     auto hit = [&] { float x = (float)GET_X_LPARAM(l), y = (float)GET_Y_LPARAM(l); for (auto& b : g_fly.btns) if (x >= b.r.left && x < b.r.right && y >= b.r.top && y < b.r.bottom) return b.id; return 0; };
-    auto paint = [&] { g_fly.dirty = false; if (auto* rt = g_fly.surf->Begin()) { wh::g_back = g_fly.back.get(); wh::g_backX = wh::g_backY = Px(kFlyM); DrawFly(rt); wh::g_back = nullptr; g_fly.surf->End(); } };
+    auto paint = [&] { PaintFly(); };
     switch (m) {
         case WM_MOUSEACTIVATE: return MA_NOACTIVATE;
+        case wh::WM_BEHIND: if (!g_flyPace.Running()) paint(); return 0;   // what lies behind the glass changed
         case WM_MOUSEMOVE: { int v = hit(); if (v != g_fly.hover) { g_fly.hover = v; paint(); } if (v) { TRACKMOUSEEVENT t = { sizeof(t), TME_LEAVE, h, 0 }; TrackMouseEvent(&t); } return 0; }
         case WM_MOUSELEAVE: if (g_fly.hover) { g_fly.hover = 0; g_fly.dirty = true; } return 0;
         case WM_LBUTTONUP: if (!g_fly.closing) if (int v = hit()) { FlyAction(v); if (g_fly.h) paint(); } return 0;
@@ -248,15 +252,13 @@ void OpenFly(const Tile& t) {
     int ww = (int)(W + 2 * m), hh = (int)(H + 2 * m), left = (int)(g_mon.left + x - m), top = (int)(a.y - H - m);
     HWND h = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, L"whlite_dock_flyout", L"", WS_POPUP, left, top, ww, hh, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     if (!h) return;
-    g_fly.surf = std::make_unique<gfx::Surface>(); g_fly.back = std::make_unique<wh::Behind>();
+    g_fly.surf = std::make_unique<gfx::Surface>(); g_fly.back = std::make_unique<wh::Glass>();
     if (!g_fly.surf->Create(h, ww, hh)) { g_fly.surf.reset(); g_fly.back.reset(); DestroyWindow(h); return; }
-    wh::SkinLook(*g_fly.back, left + (int)m, top + (int)m, (int)W, (int)H);
     g_fly.h = h; g_fly.ox = cx - x + m; g_fly.t0 = gfx::Ms(); g_fly.dirty = true;
     SetWindowRgn(h, CreateRectRgn((int)(m * 0.3f), (int)(m * 0.3f), ww - (int)(m * 0.3f), (int)(m + H + Px(10.f))), FALSE);   // the shadow below must not cover the tiles
     GetAsyncKeyState(VK_LBUTTON); GetAsyncKeyState(VK_RBUTTON);   // forget the click that opened it
     g_menuOpen = true; g_hideTarget = 0.f; Kick(); InfoTick();
-    if (auto* rt = g_fly.surf->Begin()) { wh::g_back = g_fly.back.get(); wh::g_backX = wh::g_backY = Px(kFlyM); DrawFly(rt); wh::g_back = nullptr; g_fly.surf->End(); }
-    ShowWindow(h, SW_SHOWNOACTIVATE);
+    PaintFly(); ShowWindow(h, SW_SHOWNOACTIVATE); g_fly.back->On(h, { 0, 0, ww, hh });
     g_flyPace.Start(h, kFlyAnim); SetTimer(h, kFlyWatch, 30, nullptr);
 }
 

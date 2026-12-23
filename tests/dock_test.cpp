@@ -207,11 +207,10 @@ int wmain(int argc, wchar_t** argv) {
     TopProcs(); Sleep(400); g_fly.procs = TopProcs(); CHECK(g_fly.procs.size() == 5 && g_fly.procs[0].mb > 20 && g_fly.procs[0].mb >= g_fly.procs[4].mb, "busiest programs");
     for (auto& pr : g_fly.procs) CHECK(pr.cpu >= 0 && pr.cpu <= 100.5, "processor share %.1f", pr.cpu);
     for (int sk = 2; sk < 3; sk++) for (int back = 0; back < 3; back++) {
-        wchar_t f[40]; wh::g_glassLight = back == 0; swprintf(f, 40, L"dock%d%d.png", sk, back);
+        wchar_t f[40]; swprintf(f, 40, L"dock%d%d.png", sk, back);
         CHECK(SUCCEEDED(ShotGlass(f, g_winW, g_winH, back, [&](ID2D1DeviceContext* rt) { Draw(rt); })), "Dock look");
-        for (int k = T_MEDIA; k <= T_CLOCK; k++) { g_fly.kind = (TileKind)k; FlySize(); g_fly.ox = Px(180); g_fly.t0 = 0; swprintf(f, 40, L"fly%d%d%d.png", sk, back, k); CHECK(SUCCEEDED(ShotGlass(f, (UINT)Px(g_fly.w + 2 * kFlyM), (UINT)Px(g_fly.hgt + 2 * kFlyM), back, [&](ID2D1DeviceContext* rt) { DrawFly(rt); }, Px(kFlyM))), "fold-out look"); }
+        for (int k = T_MEDIA; k <= T_CLOCK; k++) { g_fly.kind = (TileKind)k; FlySize(); g_fly.ox = Px(180); g_fly.t0 = 0; swprintf(f, 40, L"fly%d%d%d.png", sk, back, k); CHECK(SUCCEEDED(ShotGlass(f, (UINT)Px(g_fly.w + 2 * kFlyM), (UINT)Px(g_fly.hgt + 2 * kFlyM), back, [&](ID2D1DeviceContext* rt) { DrawFly(rt); })), "fold-out look"); }
     }
-    wh::g_glassLight = false;
     g_cfg.magStyle = L"mac"; g_hover = -1; BuildTiles(); g_hoverTile = 2; Layout(); g_inside = true; g_cursor.x = (LONG)(g_tiles[2].x + g_tiles[2].w / 2); Run(90); Shot(L"tilebig.png", D2D1::ColorF(0.35f, 0.42f, 0.50f));
     // very many windows: the tiles make room first, only then icons get smaller; everything still fits
     g_cfg.magStyle = L"mac"; for (int i = 0; i < 6; i++) { Item it = g_items[10]; it.key = L"k" + std::to_wstring(i); g_items.insert(g_items.begin() + 12, it); } BuildTiles(); printf("%d icons: %d tiles, icon %.0f px\n", (int)g_items.size(), (int)g_tiles.size(), Base()); CHECK(Base() >= Px(48.f) * 0.9f, "tiles make room for icons");

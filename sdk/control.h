@@ -1,8 +1,9 @@
-// Control panel (Wi-Fi, Bluetooth, volume, brightness) as a glass overlay, replaces the default Windows quick-settings flyout.
+// Control panel (Wi-Fi, Bluetooth, music, brightness, volume, switches) as loose pieces of glass, replaces the default Windows quick-settings flyout.
 // ShowControlPanel() blocks like ShowMenu: it returns when the panel is dismissed (click outside, Esc, or focus change).
 #pragma once
 #include "gfx.h"
 #include "skin.h"
+#include "media.h"
 #include "bluetooth.h"
 #include <windows.h>
 #include <roapi.h>
@@ -381,12 +382,12 @@ inline void SetDarkMode(bool dark) {
 // ---- panel ------------------------------------------------------------------------------------------------------------
 struct Panel {
     HWND hwnd = nullptr;
-    gfx::Surface surf; Behind back;
+    gfx::Surface surf; Glass back; SharedMedia media = {}; ID2D1Bitmap* cover = nullptr;
     IDWriteTextFormat *font = nullptr, *small = nullptr, *icons = nullptr, *bigIcons = nullptr, *title = nullptr;
     float dpi = 1.f, ox = 0, oy = 0;
     ULONGLONG t0 = 0, lastPoll = 0, lastBat = 0;
     bool done = false, dirty = true, btnDown = true, escDown = true;
-    int hover = -1;      // 0 wifi tile, 1 bluetooth tile, 2 wifi chevron, 3 bt chevron, 4 volume icon
+    int hover = -1;      // see HitTest
     int drag = 0;        // 1 volume, 2 brightness
     IAudioEndpointVolume* vol = nullptr;
     float volume = 0; bool muted = false;
@@ -396,26 +397,29 @@ struct Panel {
     float scroll = 0;    // list pages: how far the list is scrolled
     std::vector<Net> nets; std::vector<Bt> bts;   // list pages: the rows on screen (they do not jump while one is open or under the pointer)
     std::wstring selKey; int prev = -1; float open = 1.f;   // the open row by name; the row folding in; how far the open row is folded out (0..1)
-    float scrollTo = 0; ULONGLONG pageT0 = 0, lastFrame = 0, lastScan = 0; int dir = 1, press = -1; HWND before = nullptr;
+    float scrollTo = 0; ULONGLONG pageT0 = 0, lastFrame = 0, lastScan = 0; int press = -1; HWND before = nullptr;
     int sel = -1;        // list pages: the open row (it shows its button, and for a new secured network the password field)
     std::wstring pass;   // the password typed for the open row
     bool typing = false, showPass = false;
 };
 
-constexpr float kW = 348.f, kH = 426.f, kMargin = 26.f, kGap = 8.f;
-constexpr float kTileW = (kW - 28.f - 10.f) / 2.f, kTileH = 66.f, kCardY[2] = { 92.f, 166.f }, kCardH = 64.f;
+// Everything lies on a grid of four round buttons wide.
+constexpr float kCell = 68.f, kGut = 11.f, kBar = 58.f, kFoot = 30.f, kMargin = 26.f, kGap = 8.f;
+constexpr float kW = 4 * kCell + 3 * kGut, kH = 4 * kCell + 2 * kBar + 6 * kGut + kFoot;
 
-inline D2D1_RECT_F Tile(int i) { float x = 14.f + i * (kTileW + 10.f); return D2D1::RectF(x, 14.f, x + kTileW, 14.f + kTileH); }
-inline D2D1_RECT_F Card(int i) { return D2D1::RectF(14.f, kCardY[i], kW - 14.f, kCardY[i] + kCardH); }
-inline D2D1_RECT_F Track(int i) { D2D1_RECT_F c = Card(i); return D2D1::RectF(c.left + 48.f, c.top + 44.f, c.right - 18.f, c.top + 44.f); }
+inline D2D1_RECT_F Grid(int col, int row, int cols, int rows = 1) { float q = kCell + kGut; return D2D1::RectF(col * q, row * q, (col + cols) * q - kGut, (row + rows) * q - kGut); }
+inline D2D1_RECT_F Tile(int i) { return Grid(0, i, 2); }   // Wi-Fi, Bluetooth
+inline D2D1_RECT_F MediaTile() { return Grid(2, 0, 2, 2); }
+inline D2D1_RECT_F Small(int i) { return i < 4 ? Grid(i, 2, 1) : i < 6 ? Grid(i - 4, 3, 1) : Grid(2, 3, 2); }
+inline D2D1_RECT_F Card(int i) { float y = 4 * (kCell + kGut) + (i ? 0.f : kBar + kGut); return D2D1::RectF(0, y, kW, y + kBar); }   // 0 volume, 1 brightness (above it)
+inline D2D1_RECT_F Track(int i) { D2D1_RECT_F c = Card(i); return D2D1::RectF(c.left + 48.f, c.top + 39.f, c.right - 48.f, c.top + 39.f); }
+inline D2D1_RECT_F Foot(int i) { return i ? D2D1::RectF(kW / 2 - 12.f, kH - kFoot, kW / 2 + 108.f, kH) : D2D1::RectF(kW / 2 - 108.f, kH - kFoot, kW / 2 - 12.f - kGut, kH); }   // battery, settings
+inline D2D1_POINT_2F Transport(int i) { D2D1_RECT_F m = MediaTile(); return { (m.left + m.right) / 2 + (i - 1) * 40.f, m.bottom - 27.f }; }   // previous, play, next
 inline bool In(const D2D1_RECT_F& r, float x, float y) { return x >= r.left && x < r.right && y >= r.top && y < r.bottom; }
 
-constexpr float kSmallW = (kW - 28.f - 3 * 8.f) / 4.f, kSmallH = 62.f;
-inline D2D1_RECT_F Small(int i) { float x = 14.f + (i % 4) * (kSmallW + 8.f), y = 234.f + (i / 4) * (kSmallH + 8.f); return D2D1::RectF(x, y, x + kSmallW, y + kSmallH); }
-inline D2D1_RECT_F Footer() { return D2D1::RectF(14.f, 376.f, kW - 14.f, 412.f); }
-
 // list pages: a header (back, title, switch), the rows, and the footer
-constexpr float kListTop = 62.f, kListBottom = 368.f, kRowH = 48.f, kOpenH = 46.f;
+constexpr float kListTop = 62.f, kListBottom = kH - 58.f, kRowH = 48.f, kOpenH = 46.f;
+inline D2D1_RECT_F Footer() { return D2D1::RectF(14.f, kH - 50.f, kW - 14.f, kH - 14.f); }
 inline D2D1_RECT_F Back() { return D2D1::RectF(14.f, 14.f, 50.f, 50.f); }
 inline D2D1_RECT_F Switch() { return D2D1::RectF(kW - 62.f, 22.f, kW - 18.f, 44.f); }
 inline int Rows(Panel& p) { return (int)(p.page == 1 ? p.nets.size() : p.bts.size()); }
@@ -451,9 +455,8 @@ inline D2D1_RECT_F RowButton(Panel& p) { D2D1_RECT_F r = Row(p, p.sel); return D
 inline D2D1_RECT_F PassField(Panel& p) { D2D1_RECT_F r = Row(p, p.sel); return D2D1::RectF(r.left + 10.f, r.top + kRowH + 6.f, r.right - 120.f, r.top + kRowH + 36.f); }
 inline bool NeedsPass(const Net& n) { return !n.connected && (!n.known || n.retry) && n.secured && !n.enterprise && n.auth != 10; }
 struct SmallDef { const wchar_t* glyph; const wchar_t* label; };
-inline const SmallDef kSmall[8] = {
-    { L"\uE708", L"Donker" }, { L"\uE709", L"Vliegtuig" }, { L"\uE706", L"Nachtlicht" }, { L"\uE7F4", L"Projecteer" },
-    { L"\uE70F", L"Knippen" }, { L"\uE72E", L"Vergrendel" }, { L"\uE704", L"Hotspot" }, { L"\uE713", L"Instellingen" } };
+inline const SmallDef kSmall[7] = {
+    { L"\uE708", L"Donkere modus" }, { L"\uE709", L"Vliegtuigstand" }, { L"\uF08C", L"Nachtlicht" }, { L"\uE704", L"Hotspot" }, { L"\uE70F", L"Knippen" }, { L"\uE72E", L"Vergrendelen" }, { L"\uE7F4", L"Projecteren" } };
 
 inline int HitTest(Panel& p, float x, float y) {
     if (p.page) {   // 30 back, 31 switch, 32 footer, 33 the open row's button, 34 its password field, 35 show the password, 100 + i a row
@@ -472,12 +475,13 @@ inline int HitTest(Panel& p, float x, float y) {
     }
     for (int i = 0; i < 2; i++) {
         D2D1_RECT_F t = Tile(i);
-        if (In(t, x, y)) return x < t.left + 50.f ? i : 2 + i;   // the round icon switches it, the rest unfolds the list (a slip must not cut the connection)
+        if (In(t, x, y)) return x < t.left + 60.f ? i : 2 + i;   // the round icon switches it, the rest unfolds the list (a slip must not cut the connection)
     }
     D2D1_RECT_F c = Card(0);
-    if (x >= c.left + 8.f && x < c.left + 46.f && y >= c.top + 28.f && y < c.top + 60.f) return 4;
-    for (int i = 0; i < 8; i++) if (In(Small(i), x, y)) return 10 + i;
-    if (In(Footer(), x, y)) return 20;
+    if (x >= c.left + 4.f && x < c.left + 38.f && y >= c.top + 24.f && y < c.bottom) return 4;
+    for (int i = 0; i < 7; i++) if (In(Small(i), x, y)) return 10 + i;
+    for (int i = 0; i < 2; i++) if (In(Foot(i), x, y)) return 20 + i;
+    for (int i = 0; i < 3; i++) { D2D1_POINT_2F t = Transport(i); if (p.media.has && std::fabs(x - t.x) < 20.f && std::fabs(y - t.y) < 20.f) return 40 + i; }
     return -1;
 }
 
@@ -492,17 +496,16 @@ inline void ReadVolume(Panel& p) {
 
 inline void Paint(Panel& p, ID2D1DeviceContext* rt) {
     float dpi = p.dpi, m = kMargin * dpi;
-    float t = std::min(1.f, (gfx::Ms() - p.t0) / 180.f), e = 1.f - (1.f - t) * (1.f - t) * (1.f - t);
-    float sc = 0.92f + 0.08f * e;
+    auto ease = [](float t) { t = 1.f - std::clamp(t, 0.f, 1.f); return 1.f - t * t * t; };
+    ULONGLONG now = gfx::Ms(); float e = ease((now - p.t0) / 180.f), sc = 0.92f + 0.08f * e;
     rt->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F(p.ox, p.oy)));
     ID2D1SolidColorBrush* br = nullptr;
     rt->CreateSolidColorBrush(D2D1::ColorF(0, 0, 0, 0), &br);
-    float W = kW * dpi, H = kH * dpi, rad = 18.f * dpi;
-    SkinBody(rt, D2D1::RectF(m, m, m + W, m + H), rad, dpi, e);
+    if (p.page) SkinBody(rt, D2D1::RectF(m, m, m + kW * dpi, m + kH * dpi), 28.f * dpi, dpi, p.pageT0 ? ease((now - p.pageT0) / 160.f) : e);
     auto R = [&](D2D1_RECT_F r) { return D2D1::RectF(m + r.left * dpi, m + r.top * dpi, m + r.right * dpi, m + r.bottom * dpi); };
-    if (p.pageT0) {   // a page slides in: the list from the right, back from the left
+    if (p.page && p.pageT0) {   // the list slides in from the right
         float q = std::min(1.f, (gfx::Ms() - p.pageT0) / 200.f), z = (1.f - q) * (1.f - q) * (1.f - q);
-        D2D1_MATRIX_3X2_F was; rt->GetTransform(&was); rt->SetTransform(D2D1::Matrix3x2F::Translation(p.dir * 26.f * dpi * z, 0) * *D2D1::Matrix3x2F::ReinterpretBaseType(&was)); e *= 1.f - z;
+        D2D1_MATRIX_3X2_F was; rt->GetTransform(&was); rt->SetTransform(D2D1::Matrix3x2F::Translation(26.f * dpi * z, 0) * *D2D1::Matrix3x2F::ReinterpretBaseType(&was)); e *= 1.f - z;
     }
     D2D1_COLOR_F accent = D2D1::ColorF(0.04f, 0.52f, 1.f, e);
 
@@ -629,102 +632,97 @@ inline void Paint(Panel& p, ID2D1DeviceContext* rt) {
         return;   // the workers post WM_STATE when something changes
     }
 
-    // tiles
+    // Loose pieces of glass; they come up one after the other.
+    ULONGLONG from = std::max(p.t0, p.pageT0); float u = 0;   // how much of the piece being drawn is there
+    auto piece = [&](int n, D2D1_RECT_F q, float rad, const D2D1_COLOR_F* mix = nullptr) {
+        D2D1_RECT_F r = R(q); u = ease(((float)(now - from) - n * 14.f) / 230.f); float s = 0.80f + 0.20f * u;
+        rt->SetTransform(D2D1::Matrix3x2F::Scale(s, s, D2D1::Point2F((r.left + r.right) / 2, (r.top + r.bottom) / 2))); SkinBody(rt, r, rad * dpi, dpi, u, PART_PIECE, mix); return r;
+    };
+    auto text = [&](const wchar_t* s, IDWriteTextFormat* f, D2D1_RECT_F r, float a, DWRITE_TEXT_ALIGNMENT al = DWRITE_TEXT_ALIGNMENT_LEADING) {
+        DWRITE_PARAGRAPH_ALIGNMENT was = f->GetParagraphAlignment(); f->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER); f->SetTextAlignment(al);
+        br->SetColor(SkinInk(a * u)); rt->DrawText(s, (UINT32)wcslen(s), f, r, br, D2D1_DRAW_TEXT_OPTIONS_CLIP); f->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING); f->SetParagraphAlignment(was);
+    };
+    auto sign = [&](const wchar_t* g, D2D1_POINT_2F c, D2D1_COLOR_F col, IDWriteTextFormat* f) { float h = 20.f * dpi; br->SetColor(col); rt->DrawText(g, 1, f, D2D1::RectF(c.x - h, c.y - h, c.x + h, c.y + h), br); };
+    auto disc = [&](D2D1_POINT_2F c, float rad, float a) { br->SetColor(SkinInk(a * u)); rt->FillEllipse({ c, rad * dpi, rad * dpi }, br); };
+
+    // Wi-Fi and Bluetooth: a round switch, name and state
     int st[2] = { g_wifi.load(), g_bt.load() };
     wchar_t ssid[80]; AcquireSRWLockShared(&g_lock); wcscpy(ssid, g_ssid); ReleaseSRWLockShared(&g_lock);
-    const wchar_t* names[2] = { L"Wi-Fi", L"Bluetooth" };
-    const wchar_t* glyph[2] = { L"", L"" };
     for (int i = 0; i < 2; i++) {
-        D2D1_RECT_F r = R(Tile(i));
-        auto ink = [&](float a) { return st[i] == 1 ? D2D1::ColorF(1, 1, 1, a) : SkinInk(a); };   // white on blue
-        bool on = st[i] == 1, none = st[i] == 0;
-        bool hov = p.hover == i || p.hover == 2 + i;
-        br->SetColor(on ? accent : SkinInk((hov ? 0.13f : 0.08f) * e));
-        rt->FillRoundedRectangle({ r, 14.f * dpi, 14.f * dpi }, br);
-        if (on && hov) { br->SetColor(D2D1::ColorF(1, 1, 1, 0.10f * e)); rt->FillRoundedRectangle({ r, 14.f * dpi, 14.f * dpi }, br); }
-        float cx = r.left + 12.f * dpi + 17.f * dpi, cy = (r.top + r.bottom) / 2.f;
-        br->SetColor(on ? D2D1::ColorF(1, 1, 1, 0.25f * e) : SkinInk(0.12f * e));
-        rt->FillEllipse({ { cx, cy }, 17.f * dpi, 17.f * dpi }, br);
-        br->SetColor(ink((none ? 0.35f : 1.f) * e));
-        rt->DrawText(glyph[i], 1, p.bigIcons, D2D1::RectF(cx - 18.f * dpi, cy - 18.f * dpi, cx + 18.f * dpi, cy + 18.f * dpi), br);
-        float tx = r.left + 12.f * dpi + 34.f * dpi + 8.f * dpi, tw = r.right - 26.f * dpi - tx;
-        br->SetColor(ink((none ? 0.5f : 0.96f) * e));
-        rt->DrawText(names[i], (UINT32)wcslen(names[i]), p.font, D2D1::RectF(tx, cy - 22.f * dpi, tx + tw, cy), br);
-        const wchar_t* sub = none ? L"Niet beschikbaar" : on ? (i == 0 && ssid[0] ? ssid : L"Aan") : L"Uit";
-        br->SetColor(ink((on ? 0.85f : 0.55f) * e));
-        rt->DrawText(sub, (UINT32)wcslen(sub), p.small, D2D1::RectF(tx, cy + 1.f * dpi, tx + tw, cy + 20.f * dpi), br);
-        br->SetColor(ink(((p.hover == 2 + i) ? 1.f : 0.55f) * e));
-        rt->DrawText(L"", 1, p.icons, D2D1::RectF(r.right - 28.f * dpi, cy - 12.f * dpi, r.right - 4.f * dpi, cy + 12.f * dpi), br);
+        D2D1_RECT_F r = piece(i * 2, Tile(i), kCell / 2); bool on = st[i] == 1, none = st[i] == 0;
+        if (p.hover == 2 + i) { br->SetColor(SkinInk(0.07f * u)); rt->FillRoundedRectangle({ r, kCell / 2 * dpi, kCell / 2 * dpi }, br); }
+        D2D1_POINT_2F c = { r.left + 34.f * dpi, (r.top + r.bottom) / 2 }; disc(c, 21.f, on ? (p.hover == i ? 1.f : 0.92f) : p.hover == i ? 0.24f : 0.15f);
+        sign(i ? L"\uE702" : L"\uE701", c, on ? SkinInkOut(u) : SkinInk((none ? 0.35f : 0.95f) * u), p.bigIcons);
+        float x = r.left + 62.f * dpi, x1 = r.right - 12.f * dpi;
+        text(i ? L"Bluetooth" : L"Wi-Fi", p.font, D2D1::RectF(x, c.y - 19.f * dpi, x1, c.y + 1.f * dpi), none ? 0.5f : 0.96f);
+        text(none ? L"Niet aanwezig" : on ? (i == 0 && ssid[0] ? ssid : L"Aan") : L"Uit", p.small, D2D1::RectF(x, c.y, x1, c.y + 18.f * dpi), 0.62f);
     }
-
-    // sliders
-    for (int i = 0; i < 2; i++) {
-        D2D1_RECT_F c = R(Card(i));
-        bool avail = i == 0 ? p.vol != nullptr : g_bright.load() >= 0;
-        float v = i == 0 ? (p.muted ? 0.f : p.volume) : std::max(0, g_bright.load()) / 100.f;
-        br->SetColor(SkinInk(0.08f * e));
-        rt->FillRoundedRectangle({ c, 14.f * dpi, 14.f * dpi }, br);
-        br->SetColor(SkinInk((avail ? 0.92f : 0.4f) * e));
-        const wchar_t* lab = i == 0 ? L"Volume" : L"Helderheid";
-        rt->DrawText(lab, (UINT32)wcslen(lab), p.font, D2D1::RectF(c.left + 16.f * dpi, c.top + 8.f * dpi, c.right - 70.f * dpi, c.top + 30.f * dpi), br);
-        wchar_t num[16]; if (avail) swprintf(num, 16, L"%d%%", (int)std::lround(v * 100.f)); else wcscpy(num, L"–");
-        br->SetColor(SkinInk(0.6f * e));
-        p.small->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_TRAILING);
-        rt->DrawText(num, (UINT32)wcslen(num), p.small, D2D1::RectF(c.right - 70.f * dpi, c.top + 10.f * dpi, c.right - 16.f * dpi, c.top + 30.f * dpi), br);
-        p.small->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
-        D2D1_RECT_F tr = R(Track(i));
-        float ty = tr.top;
-        br->SetColor(SkinInk(0.18f * e));
-        rt->FillRoundedRectangle({ D2D1::RectF(tr.left, ty - 3.f * dpi, tr.right, ty + 3.f * dpi), 3.f * dpi, 3.f * dpi }, br);
-        float kx = tr.left + (tr.right - tr.left) * v;
-        if (avail) {
-            br->SetColor(accent);
-            rt->FillRoundedRectangle({ D2D1::RectF(tr.left, ty - 3.f * dpi, std::max(kx, tr.left + 6.f * dpi), ty + 3.f * dpi), 3.f * dpi, 3.f * dpi }, br);
-            br->SetColor(D2D1::ColorF(0, 0, 0, 0.25f * e)); rt->FillEllipse({ { kx, ty + 1.f * dpi }, 9.f * dpi, 9.f * dpi }, br);
-            br->SetColor(D2D1::ColorF(1, 1, 1, e)); rt->FillEllipse({ { kx, ty }, 9.f * dpi, 9.f * dpi }, br);
-        }
-        const wchar_t* ig = i == 0 ? (p.muted || v <= 0.001f ? L"" : v < 0.34f ? L"" : v < 0.67f ? L"" : L"") : L"";
-        br->SetColor(SkinInk(((i == 0 && p.hover == 4) ? 1.f : avail ? 0.8f : 0.4f) * e));
-        rt->DrawText(ig, 1, p.icons, D2D1::RectF(c.left + 12.f * dpi, ty - 12.f * dpi, c.left + 40.f * dpi, ty + 12.f * dpi), br);
+    {   // what plays
+        auto& q = p.media; D2D1_COLOR_F mix = D2D1::ColorF(q.ar, q.ag, q.ab); D2D1_RECT_F r = piece(1, MediaTile(), 28.f, q.has && q.playing ? &mix : nullptr);
+        float x = r.left + 16.f * dpi, x1 = r.right - 14.f * dpi, s = 44.f * dpi, y = r.top + 15.f * dpi; D2D1_RECT_F cv = D2D1::RectF(x, y, x + s, y + s);
+        if (q.has && q.cw == 96 && !p.cover) rt->CreateBitmap({ 96, 96 }, q.px, 96 * 4, D2D1::BitmapProperties(D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED)), &p.cover);
+        ID2D1BitmapBrush* bb = nullptr; if (p.cover) rt->CreateBitmapBrush(p.cover, &bb);
+        if (bb) { bb->SetInterpolationMode(D2D1_BITMAP_INTERPOLATION_MODE_LINEAR); bb->SetOpacity(u); bb->SetTransform(D2D1::Matrix3x2F::Scale(s / 96.f, s / 96.f) * D2D1::Matrix3x2F::Translation(x, y)); rt->FillRoundedRectangle({ cv, 11.f * dpi, 11.f * dpi }, bb); bb->Release(); }
+        else { br->SetColor(SkinInk(0.15f * u)); rt->FillRoundedRectangle({ cv, 11.f * dpi, 11.f * dpi }, br); sign(L"\uE8D6", { x + s / 2, y + s / 2 }, SkinInk(0.8f * u), p.bigIcons); }
+        text(q.has ? q.title : L"Er speelt niets", p.font, D2D1::RectF(x, y + 50.f * dpi, x1, y + 69.f * dpi), q.has ? 0.96f : 0.7f);
+        if (q.has) text(q.artist, p.small, D2D1::RectF(x, y + 67.f * dpi, x1, y + 84.f * dpi), 0.62f);
+        const wchar_t* g[3] = { L"\uF8AC", q.playing ? L"\uF8AE" : L"\uF5B0", L"\uF8AD" };
+        for (int i = 0; i < 3; i++) { D2D1_POINT_2F c = { m + Transport(i).x * dpi, m + Transport(i).y * dpi }; if (p.hover == 40 + i) disc(c, 17.f, 0.16f); sign(g[i], c, SkinInk((q.has ? 0.95f : 0.3f) * u), p.bigIcons); }
     }
-    // small tiles
+    // round switches, and the wide one beside them
     bool airplane = g_wifi.load() == 2 && (g_bt.load() == 2 || g_bt.load() == 0);
-    for (int i = 0; i < 8; i++) {
-        D2D1_RECT_F r = R(Small(i));
-        bool on = (i == 0 && g_dark.load()) || (i == 1 && airplane);
-        bool hov = p.hover == 10 + i;
-        br->SetColor(on ? accent : SkinInk((hov ? 0.13f : 0.08f) * e));
-        rt->FillRoundedRectangle({ r, 14.f * dpi, 14.f * dpi }, br);
-        br->SetColor(on ? D2D1::ColorF(1, 1, 1, e) : SkinInk(e));
-        rt->DrawText(kSmall[i].glyph, 1, p.bigIcons, D2D1::RectF(r.left, r.top + 6.f * dpi, r.right, r.top + 36.f * dpi), br);
-        br->SetColor(on ? D2D1::ColorF(1, 1, 1, 0.95f * e) : SkinInk(0.75f * e));
-        p.small->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-        rt->DrawText(kSmall[i].label, (UINT32)wcslen(kSmall[i].label), p.small, D2D1::RectF(r.left, r.top + 38.f * dpi, r.right, r.bottom - 2.f * dpi), br);
-        p.small->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+    for (int i = 0; i < 7; i++) {
+        D2D1_RECT_F r = piece(3 + i, Small(i), kCell / 2); bool on = (i == 0 && g_dark.load()) || (i == 1 && airplane), hov = p.hover == 10 + i, wide = i == 6;
+        D2D1_POINT_2F c = { wide ? r.left + 34.f * dpi : (r.left + r.right) / 2, (r.top + r.bottom) / 2 };
+        if (on || hov) { br->SetColor(SkinInk((on ? 0.92f : 0.12f) * u)); rt->FillRoundedRectangle({ r, kCell / 2 * dpi, kCell / 2 * dpi }, br); }
+        if (wide) disc(c, 21.f, 0.15f);
+        sign(kSmall[i].glyph, c, on ? SkinInkOut(u) : SkinInk(0.95f * u), p.bigIcons);
+        if (wide) text(kSmall[i].label, p.font, D2D1::RectF(r.left + 62.f * dpi, r.top, r.right - 8.f * dpi, r.bottom), 0.96f);
     }
-    {   // footer: battery
-        D2D1_RECT_F r = R(Footer());
-        br->SetColor(SkinInk((p.hover == 20 ? 0.13f : 0.08f) * e));
-        rt->FillRoundedRectangle({ r, 12.f * dpi, 12.f * dpi }, br);
-        br->SetColor(SkinInk(0.85f * e));
-        rt->DrawText(p.charging ? L"\uE83E" : L"\uE83F", 1, p.icons, D2D1::RectF(r.left + 8.f * dpi, r.top, r.left + 36.f * dpi, r.bottom), br);
-        wchar_t b[64];
-        if (p.battery < 0) wcscpy(b, L"Geen batterij"); else swprintf(b, 64, L"%d%%%ls", p.battery, p.charging ? L"  \u00B7  aan het opladen" : L"");
-        rt->DrawText(b, (UINT32)wcslen(b), p.small, D2D1::RectF(r.left + 42.f * dpi, r.top + 8.f * dpi, r.right - 40.f * dpi, r.bottom), br);
-        br->SetColor(SkinInk(0.55f * e));
-        rt->DrawText(L"\uE76C", 1, p.icons, D2D1::RectF(r.right - 30.f * dpi, r.top, r.right - 6.f * dpi, r.bottom), br);
+    // brightness and volume: a name, a thin line with a knob, a sign at both ends
+    for (int k = 0; k < 2; k++) {
+        int i = 1 - k; D2D1_RECT_F c = piece(9 + k, Card(i), 24.f); bool avail = i == 0 ? p.vol != nullptr : g_bright.load() >= 0; float dim = avail ? 1.f : 0.45f;
+        float v = i == 0 ? (p.muted ? 0.f : p.volume) : std::max(0, g_bright.load()) / 100.f; wchar_t num[16]; if (avail) swprintf(num, 16, L"%d%%", (int)std::lround(v * 100.f)); else wcscpy(num, L"\u2013");
+        text(i ? L"Beeldscherm" : L"Geluid", p.font, D2D1::RectF(c.left + 18.f * dpi, c.top + 7.f * dpi, c.right - 70.f * dpi, c.top + 27.f * dpi), 0.96f * dim);
+        text(num, p.small, D2D1::RectF(c.right - 70.f * dpi, c.top + 7.f * dpi, c.right - 18.f * dpi, c.top + 27.f * dpi), 0.62f, DWRITE_TEXT_ALIGNMENT_TRAILING);
+        D2D1_RECT_F tr = R(Track(i)); float y = tr.top, h = 2.f * dpi, x = tr.left + (tr.right - tr.left) * v;
+        sign(i ? L"\uEC8A" : p.muted || v <= 0.001f ? L"\uE74F" : L"\uE993", { c.left + 26.f * dpi, y }, SkinInk((i == 0 && p.hover == 4 ? 1.f : 0.8f) * dim * u), p.icons); sign(i ? L"\uE706" : L"\uE995", { c.right - 26.f * dpi, y }, SkinInk(0.8f * dim * u), p.icons);
+        br->SetColor(SkinInk(0.22f * u)); rt->FillRoundedRectangle({ D2D1::RectF(tr.left, y - h, tr.right, y + h), h, h }, br);
+        if (!avail) continue;
+        br->SetColor(SkinInk(0.95f * u)); rt->FillRoundedRectangle({ D2D1::RectF(tr.left, y - h, std::max(x, tr.left + 2 * h), y + h), h, h }, br);
+        float kw = (p.drag == i + 1 ? 15.f : 13.f) * dpi, kh = (p.drag == i + 1 ? 9.5f : 8.5f) * dpi; x = std::clamp(x, tr.left + kw - 6.f * dpi, tr.right - kw + 6.f * dpi);
+        for (int q = 3; q >= 1; q--) { float o = q * 1.2f * dpi; br->SetColor(D2D1::ColorF(0, 0, 0, 0.09f * u)); rt->FillRoundedRectangle({ D2D1::RectF(x - kw - o, y - kh - o + 1.5f * dpi, x + kw + o, y + kh + o + 1.5f * dpi), kh + o, kh + o }, br); }
+        br->SetColor(D2D1::ColorF(1, 1, 1, u)); rt->FillRoundedRectangle({ D2D1::RectF(x - kw, y - kh, x + kw, y + kh), kh, kh }, br);
+    }
+    // battery and settings
+    wchar_t b[64]; if (p.battery < 0) wcscpy(b, L"Geen"); else swprintf(b, 64, L"%d%%", p.battery);
+    for (int i = 0; i < 2; i++) {
+        D2D1_RECT_F r = piece(11 + i, Foot(i), kFoot / 2); if (p.hover == 20 + i) { br->SetColor(SkinInk(0.12f * u)); rt->FillRoundedRectangle({ r, kFoot / 2 * dpi, kFoot / 2 * dpi }, br); }
+        sign(i ? L"\uE713" : p.charging ? L"\uE83E" : L"\uE83F", { r.left + 21.f * dpi, (r.top + r.bottom) / 2 }, SkinInk(0.9f * u), p.icons); text(i ? L"Instellingen" : b, p.small, D2D1::RectF(r.left + 37.f * dpi, r.top, r.right - 6.f * dpi, r.bottom), 0.92f);
+    }
+    if (p.hover >= 10 && p.hover < 16) {   // the round ones carry no name: it comes up when the pointer is on them
+        const wchar_t* s = kSmall[p.hover - 10].label; D2D1_RECT_F q = R(Small(p.hover - 10)); IDWriteTextLayout* tl = nullptr; rt->SetTransform(D2D1::Matrix3x2F::Identity());
+        if (SUCCEEDED(gfx::F().dw->CreateTextLayout(s, (UINT32)wcslen(s), p.small, 400.f * dpi, 24.f * dpi, &tl))) {
+            DWRITE_TEXT_METRICS tm; tl->GetMetrics(&tm); float w = tm.width + 20.f * dpi, h = 25.f * dpi, x = std::clamp((q.left + q.right - w) / 2, m, m + kW * dpi - w), y = q.top - h - 4.f * dpi;
+            br->SetColor(D2D1::ColorF(0.08f, 0.08f, 0.10f, 0.90f)); rt->FillRoundedRectangle({ D2D1::RectF(x, y, x + w, y + h), h / 2, h / 2 }, br); br->SetColor(D2D1::ColorF(1, 1, 1, 0.96f)); rt->DrawTextLayout({ x + 10.f * dpi, y + (h - tm.height) / 2 }, tl, br); tl->Release();
+        }
     }
     br->Release(); rt->SetTransform(D2D1::Matrix3x2F::Identity());
 }
 
+inline void TakeMedia(Panel& p) {   // the Island tells what plays; without it nothing does
+    bool there = ReadShared([&](const SharedMedia& m) { if (m.seq == p.media.seq) return; p.media = m; p.media.has = m.has && m.title[0]; gfx::Release(p.cover); p.dirty = true; });
+    if (!there && p.media.has) { p.media = {}; gfx::Release(p.cover); p.dirty = true; }
+}
+
 inline void Draw(Panel& p) {
     ULONGLONG now = gfx::Ms(); float dt = p.lastFrame ? std::min(0.05f, (now - p.lastFrame) / 1000.f) : 0.016f; p.lastFrame = now;
-    bool more = now - p.t0 < 180 || now - p.pageT0 < 200;
+    bool more = now - std::max(p.t0, p.pageT0) < 420;
     auto ease = [&](float& v, float to, float eps) { if (v == to) return; v += (to - v) * (1.f - std::exp(-18.f * dt)); if (std::fabs(to - v) < eps) v = to; else more = true; };
     ease(p.open, 1.f, 0.01f); ease(p.scroll, p.scrollTo, 0.4f); if (p.open == 1.f) p.prev = -1;
-    ID2D1DeviceContext* rt = p.surf.Begin(); if (!rt) return;
-    g_back = &p.back; g_backX = g_backY = kMargin * p.dpi; Paint(p, rt); g_back = nullptr; p.surf.End();
-    p.dirty = more; if (!more) p.lastFrame = 0;
+    p.back.Take(); ID2D1DeviceContext* rt = p.surf.Begin(); if (!rt) return;
+    g_back = &p.back; Paint(p, rt); g_back = nullptr; p.surf.End();
+    p.dirty = more || p.back.Fading(); if (!p.dirty) p.lastFrame = 0;
 }
 
 inline void Apply(Panel& p, int which, float x) {
@@ -738,7 +736,7 @@ inline void WipePass(Panel& p) { if (!p.pass.empty()) SecureZeroMemory(p.pass.da
 
 inline void OpenPage(Panel& p, int page) {
     if (p.page == 2 && page != 2) BtStop();
-    p.dir = page ? 1 : -1; p.pageT0 = gfx::Ms();
+    p.pageT0 = gfx::Ms();
     p.page = page; p.scroll = p.scrollTo = 0; p.sel = p.prev = p.press = -1; p.open = 1.f; p.selKey.clear(); p.nets.clear(); p.bts.clear(); p.typing = false; p.showPass = false; p.hover = -1; p.dirty = true;
     WipePass(p); NetMsg(L""); p.lastScan = gfx::Ms();
     if (page == 1) StartNet(new NetJob{ 0 }); else if (page == 2) BtStart();
@@ -809,6 +807,7 @@ inline LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
             if (w == 1 && p->page == 1 && g_wifi == 1 && p->nets.empty()) StartNet(new NetJob{ 0 });   // just switched on
             if (w == 1 && p->page == 2 && g_bt == 1 && p->bts.empty()) BtStart();
             TakeLists(*p); p->dirty = true; return 0;
+        case WM_BEHIND: p->dirty = true; return 0;   // what lies behind the glass changed
         case WM_MOUSEMOVE: {
             float x = lx(l), y = ly(l);
             if (p->drag) { Apply(*p, p->drag - 1, x); return 0; }
@@ -822,13 +821,13 @@ inline LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
             if (p->page) return 0;   // list pages act on the release
             for (int i = 0; i < 2; i++) {
                 D2D1_RECT_F c = Card(i);
-                if (y >= c.top + 28.f && y < c.top + 62.f && x >= Track(i).left - 10.f && x <= Track(i).right + 10.f) { p->drag = i + 1; SetCapture(h); Apply(*p, i, x); return 0; }
+                if (y >= c.top + 24.f && y < c.bottom && x >= Track(i).left - 10.f && x <= Track(i).right + 10.f) { p->drag = i + 1; SetCapture(h); Apply(*p, i, x); return 0; }
             }
             return 0;
         }
         case WM_LBUTTONUP: {
             float x = lx(l), y = ly(l);
-            if (p->drag) { p->drag = 0; ReleaseCapture(); return 0; }
+            if (p->drag) { p->drag = 0; p->dirty = true; ReleaseCapture(); return 0; }
             int hv = HitTest(*p, x, y), was = p->press; p->press = -1;
             if (hv != was) return 0;   // let go somewhere else: no click
             if (p->page) { ListClick(*p, hv); return 0; }
@@ -838,13 +837,9 @@ inline LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
             else if (hv == 4 && p->vol) { p->muted = !p->muted; p->vol->SetMute(p->muted, nullptr); p->dirty = true; }
             else if (hv == 10) { bool d = !g_dark.load(); g_dark = d; SetDarkMode(d); p->dirty = true; }
             else if (hv == 11) { bool on = !(g_wifi.load() == 2 && (g_bt.load() == 2 || g_bt.load() == 0)); if (g_wifi.load()) g_wifi = on ? 2 : 1; if (g_bt.load()) g_bt = on ? 2 : 1; StartRadio(-1, on ? 0 : 1); p->dirty = true; }
-            else if (hv == 12) { ShellExecuteW(nullptr, L"open", L"ms-settings:nightlight", nullptr, nullptr, SW_SHOWNORMAL); p->done = true; }
-            else if (hv == 13) { p->after = 1; p->done = true; }
-            else if (hv == 14) { p->after = 2; p->done = true; }
-            else if (hv == 15) { p->after = 3; p->done = true; }
-            else if (hv == 16) { ShellExecuteW(nullptr, L"open", L"ms-settings:network-mobilehotspot", nullptr, nullptr, SW_SHOWNORMAL); p->done = true; }
-            else if (hv == 17) { ShellExecuteW(nullptr, L"open", L"ms-settings:", nullptr, nullptr, SW_SHOWNORMAL); p->done = true; }
-            else if (hv == 20) { ShellExecuteW(nullptr, L"open", L"ms-settings:powersleep", nullptr, nullptr, SW_SHOWNORMAL); p->done = true; }
+            else if (hv == 14 || hv == 15 || hv == 16) { p->after = hv == 16 ? 1 : hv - 12; p->done = true; }
+            else if (hv >= 40) { MediaKey(hv == 40 ? VK_MEDIA_PREV_TRACK : hv == 41 ? VK_MEDIA_PLAY_PAUSE : VK_MEDIA_NEXT_TRACK); if (hv == 41) { p->media.playing = !p->media.playing; p->dirty = true; } }
+            else if (const wchar_t* page = hv == 12 ? L"ms-settings:nightlight" : hv == 13 ? L"ms-settings:network-mobilehotspot" : hv == 20 ? L"ms-settings:powersleep" : hv == 21 ? L"ms-settings:" : nullptr) { ShellExecuteW(nullptr, L"open", page, nullptr, nullptr, SW_SHOWNORMAL); p->done = true; }
             return 0;
         }
         case WM_MOUSEWHEEL: {   // wheel over a slider nudges it
@@ -894,7 +889,7 @@ inline LRESULT CALLBACK Proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
                 g_dark = DarkMode() ? 1 : 0; p->dirty = true;
             }
             if (p->page == 1 && g_wifi == 1 && now - p->lastScan > 12000 && !g_netBusy) { p->lastScan = now; StartNet(new NetJob{ 0 }); }   // keeps looking while the list is open
-            if (now - p->lastPoll > 300 && !p->drag) { p->lastPoll = now; float ov = p->volume; bool om = p->muted; ReadVolume(*p); if (ov != p->volume || om != p->muted) p->dirty = true; }
+            if (now - p->lastPoll > 300 && !p->drag) { p->lastPoll = now; float ov = p->volume; bool om = p->muted; ReadVolume(*p); if (ov != p->volume || om != p->muted) p->dirty = true; TakeMedia(*p); }
             if (!p->done && (now & 0xFF) < 40) SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             if (!p->done && p->dirty) Draw(*p);
             return 0;
@@ -916,10 +911,10 @@ inline void ShowControlPanel(POINT anchor) {
     }
     Panel p;
     p.dpi = GetDpiForSystem() / 96.f;
-    p.font = gfx::Font(L"Segoe UI Variable Text", 14.5f * p.dpi, DWRITE_FONT_WEIGHT_SEMI_BOLD);
-    p.small = gfx::Font(L"Segoe UI Variable Text", 12.5f * p.dpi, DWRITE_FONT_WEIGHT_NORMAL);
+    p.font = gfx::Font(L"Segoe UI Variable Text", 13.5f * p.dpi, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+    p.small = gfx::Font(L"Segoe UI Variable Text", 12.f * p.dpi, DWRITE_FONT_WEIGHT_NORMAL);
     p.icons = gfx::Font(L"Segoe Fluent Icons", 16.f * p.dpi, DWRITE_FONT_WEIGHT_NORMAL);
-    p.bigIcons = gfx::Font(L"Segoe Fluent Icons", 18.f * p.dpi, DWRITE_FONT_WEIGHT_NORMAL);
+    p.bigIcons = gfx::Font(L"Segoe Fluent Icons", 19.f * p.dpi, DWRITE_FONT_WEIGHT_NORMAL);
     if (!p.font || !p.small || !p.icons || !p.bigIcons) return;
     p.icons->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER); p.icons->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
     p.bigIcons->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER); p.bigIcons->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
@@ -948,16 +943,16 @@ inline void ShowControlPanel(POINT anchor) {
     int ww = (int)(W + 2 * mg), wh = (int)(H + 2 * mg);
     HWND h = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, L"whlite_control", L"", WS_POPUP, (int)(bx - mg), (int)(by - mg), ww, wh, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     if (!h || !p.surf.Create(h, ww, wh)) { if (h) DestroyWindow(h); if (p.vol) p.vol->Release(); return; }
-    SkinLook(p.back, (int)bx, (int)by, (int)W, (int)H);
     p.hwnd = h; g_notify = h;
     SetWindowLongPtrW(h, GWLP_USERDATA, (LONG_PTR)&p);
     p.t0 = gfx::Ms();
     g_dark = DarkMode() ? 1 : 0;
     StartRadio(0, 0); StartBright();   // current state comes in a moment later
     if (g_startPage) OpenPage(p, g_startPage);
-    Draw(p);
+    TakeMedia(p); Draw(p);
     ShowWindow(h, SW_SHOWNOACTIVATE);
     SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    p.back.On(h, { 0, 0, ww, wh });   // after it is on screen: the glass gets its picture while it comes up
     Pace().Start(h, 1);
     MSG m;
     while (!p.done && GetMessageW(&m, nullptr, 0, 0)) {
@@ -971,7 +966,7 @@ inline void ShowControlPanel(POINT anchor) {
     SetWindowLongPtrW(h, GWLP_USERDATA, 0);
     DestroyWindow(h);
     if (p.vol) p.vol->Release();
-    p.font->Release(); p.small->Release(); p.icons->Release(); p.bigIcons->Release();
+    gfx::Release(p.cover); p.font->Release(); p.small->Release(); p.icons->Release(); p.bigIcons->Release();
     if (p.after == 3) LockWorkStation();
     else if (p.after) {   // Win+P / Win+Shift+S
         Sleep(120);

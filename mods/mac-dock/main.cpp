@@ -138,7 +138,7 @@ struct WinInfo { HWND h; std::wstring exe, aumid; };
 
 HWND g_win, g_bar;
 gfx::Pacer g_pacer;   // one frame per display refresh while something moves
-wh::Behind g_behind; gfx::Surface g_layer;   // GPU swap chain shown through DirectComposition
+wh::Glass g_behind; gfx::Surface g_layer;   // GPU swap chain shown through DirectComposition
 std::vector<Item> g_items;
 std::map<std::wstring, IWICBitmap*> g_wicIcons;
 std::map<std::wstring, ID2D1Bitmap*> g_d2dIcons;
@@ -373,34 +373,22 @@ void SavePinned() {
 }
 
 // ---- what plays (shared by mac-island) --------------------------------------------------------------------------------------
-struct SharedMedia { unsigned magic, seq; int has, playing; float ar, ag, ab; wchar_t title[128], artist[128]; int cw, ch; unsigned char px[96 * 96 * 4]; };
 struct DockMedia { bool has = false, playing = false; float r = 0.4f, g = 0.6f, b = 1.f; std::wstring title, artist; unsigned seq = 0; std::vector<unsigned char> px; int cw = 0; ID2D1Bitmap* bmp = nullptr; } g_media;
 UINT g_mediaMsg;
 // Returns true when there is something new to show.
 bool ReadMedia() {
-    HANDLE fm = OpenFileMappingW(FILE_MAP_READ, FALSE, L"Local\\whlite-media");
-    bool had = g_media.has, changed = false;
-    if (fm) {
-        if (auto* sm = (const SharedMedia*)MapViewOfFile(fm, FILE_MAP_READ, 0, 0, sizeof(SharedMedia))) {
-            if (sm->magic == 0x4D454431u && sm->seq != g_media.seq) {
-                g_media.seq = sm->seq; g_media.has = sm->has && sm->title[0]; g_media.playing = sm->playing;
-                g_media.r = sm->ar; g_media.g = sm->ag; g_media.b = sm->ab; g_media.title = sm->title; g_media.artist = sm->artist;
-                g_media.cw = sm->cw == 96 ? 96 : 0;
-                g_media.px.assign(sm->px, sm->px + (g_media.cw ? sizeof(sm->px) : 0));
-                if (g_media.bmp) { g_media.bmp->Release(); g_media.bmp = nullptr; }
-                changed = true;
-            }
-            UnmapViewOfFile(sm);
-        }
-        CloseHandle(fm);
-    } else if (g_media.has) { g_media.has = false; changed = true; }   // the island is not running (any more)
-    return changed || had != g_media.has;
+    bool changed = false, there = wh::ReadShared([&](const wh::SharedMedia& sm) {
+        if (sm.seq == g_media.seq) return;
+        g_media.seq = sm.seq; g_media.has = sm.has && sm.title[0]; g_media.playing = sm.playing;
+        g_media.r = sm.ar; g_media.g = sm.ag; g_media.b = sm.ab; g_media.title = sm.title; g_media.artist = sm.artist;
+        g_media.cw = sm.cw == 96 ? 96 : 0;
+        g_media.px.assign(sm.px, sm.px + (g_media.cw ? sizeof(sm.px) : 0));
+        gfx::Release(g_media.bmp); changed = true;
+    });
+    if (!there && g_media.has) { g_media.has = false; changed = true; }   // the island is not running (any more)
+    return changed;
 }
-void MediaKey(WORD vk) {
-    INPUT in[2] = {};
-    in[0].type = in[1].type = INPUT_KEYBOARD; in[0].ki.wVk = in[1].ki.wVk = vk; in[1].ki.dwFlags = KEYEVENTF_KEYUP;
-    SendInput(2, in, sizeof(INPUT));
-}
+using wh::MediaKey;
 
 // ---- information tiles (time, battery, system, weather, music) ---------------------------------------------------------------
 // The same facts Lucent Obsidian shows on its bar. Read only while the Dock is visible; the weather only when a town is filled in.
@@ -739,14 +727,14 @@ void ActivateWindow(HWND h);
 // Launchpad icon: rounded tile with a 3x3 grid of coloured dots (drawn, so there is nothing to load)
 // The tile of our own two icons: a piece of glass, a little brighter than the Dock.
 void IconTile(ID2D1RenderTarget* rt, ID2D1SolidColorBrush* b, const D2D1_RECT_F& r) {
-    float s = r.right - r.left, e = s * 0.01f;
-    D2D1_GRADIENT_STOP st[2] = { { 0.f, D2D1::ColorF(1, 1, 1, 0.22f) }, { 1.f, D2D1::ColorF(1, 1, 1, 0.13f) } };
+    float s = r.right - r.left, e = s * 0.01f, q = 1.f - 0.65f * wh::g_ink;   // over something bright the tile stays light
+    D2D1_GRADIENT_STOP st[2] = { { 0.f, wh::SkinInk(0.22f * q) }, { 1.f, wh::SkinInk(0.13f * q) } };
     ID2D1GradientStopCollection* gs = nullptr; ID2D1LinearGradientBrush* lg = nullptr; rt->CreateGradientStopCollection(st, 2, &gs);
     if (gs) rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties({ r.left, r.top }, { r.left, r.bottom }), gs, &lg);
-    b->SetColor(D2D1::ColorF(0.05f, 0.05f, 0.08f, 0.34f)); rt->FillRoundedRectangle({ r, s * 0.23f, s * 0.23f }, b);   // smoked, so the signs stand out over anything
+    b->SetColor(wh::SkinInkOut(0.34f)); rt->FillRoundedRectangle({ r, s * 0.23f, s * 0.23f }, b);   // smoked, so the signs stand out over anything
     if (lg) { rt->FillRoundedRectangle({ r, s * 0.23f, s * 0.23f }, lg); lg->Release(); }
     if (gs) gs->Release();
-    b->SetColor(D2D1::ColorF(1, 1, 1, 0.20f));
+    b->SetColor(wh::SkinInk(0.20f * q));
     rt->DrawRoundedRectangle({ D2D1::RectF(r.left + e, r.top + e, r.right - e, r.bottom - e), s * 0.22f, s * 0.22f }, b, s * 0.02f);
 }
 
@@ -757,7 +745,7 @@ void DrawLauncherIcon(ID2D1RenderTarget* rt, const D2D1_RECT_F& r) {
     IconTile(rt, b, r);
     float cell = s * 0.15f, gap = s * 0.085f, x0 = r.left + (s - (3 * cell + 2 * gap)) / 2.f, y0 = r.top + (s - (3 * cell + 2 * gap)) / 2.f;
     for (int i = 0; i < 9; i++) {
-        b->SetColor(D2D1::ColorF(1, 1, 1, 0.95f));
+        b->SetColor(wh::SkinInk(0.95f));
         float x = x0 + (i % 3) * (cell + gap), y = y0 + (i / 3) * (cell + gap);
         rt->FillRoundedRectangle({ D2D1::RectF(x, y, x + cell, y + cell), cell * 0.34f, cell * 0.34f }, b);
     }
@@ -773,9 +761,9 @@ void DrawQuickIcon(ID2D1RenderTarget* rt, const D2D1_RECT_F& r) {
     float w = s * 0.62f, h = s * 0.22f, x = r.left + (s - w) / 2.f;
     for (int i = 0; i < 2; i++) {
         float y = r.top + s * (i ? 0.58f : 0.2f);
-        b->SetColor(D2D1::ColorF(1, 1, 1, i ? 0.38f : 0.95f));
+        b->SetColor(wh::SkinInk(i ? 0.32f : 0.95f));
         rt->FillRoundedRectangle({ D2D1::RectF(x, y, x + w, y + h), h / 2, h / 2 }, b);
-        b->SetColor(i ? D2D1::ColorF(1, 1, 1, 1) : D2D1::ColorF(0.22f, 0.23f, 0.27f, 1.f));
+        b->SetColor(i ? wh::SkinInk(1.f) : wh::SkinInkOut(1.f));
         float kx = i ? x + h / 2 : x + w - h / 2;
         rt->FillEllipse({ { kx, y + h / 2 }, h * 0.38f, h * 0.38f }, b);
     }
@@ -866,10 +854,10 @@ void DrawTile(ID2D1RenderTarget* rt, ID2D1SolidColorBrush* b, const Tile& t, con
     D2D1_RECT_F r = D2D1::RectF(mx - w0 / 2.f, top, mx + w0 / 2.f, top + h);
     D2D1_MATRIX_3X2_F was; rt->GetTransform(&was); float k = t.w / w0;   // the whole tile grows upward from its bottom edge, like an icon
     rt->SetTransform(D2D1::Matrix3x2F::Scale(k, k, D2D1::Point2F(mx, r.bottom)) * *D2D1::Matrix3x2F::ReinterpretBaseType(&was));
-    D2D1_COLOR_F ink = D2D1::ColorF(1, 1, 1, 0.97f), muted = D2D1::ColorF(1, 1, 1, 0.74f);
-    auto shade = [&](float a) { return D2D1::ColorF(1, 1, 1, a); };
-    float round = std::min(h * 0.30f, Px(14.f)); b->SetColor(D2D1::ColorF(0.06f, 0.06f, 0.08f, 0.38f)); rt->FillRoundedRectangle({ r, round, round }, b);   // smoked, so the text can be read over anything
-    b->SetColor(shade(hover ? 0.15f : 0.08f)); rt->FillRoundedRectangle({ r, round, round }, b);
+    D2D1_COLOR_F ink = wh::SkinInk(0.97f), muted = wh::SkinInk(0.60f);
+    auto shade = [&](float a) { return wh::SkinInk(a); };
+    float round = std::min(h * 0.30f, Px(14.f)); b->SetColor(wh::SkinInkOut(0.38f)); rt->FillRoundedRectangle({ r, round, round }, b);   // smoked, so the text can be read over anything
+    b->SetColor(shade((hover ? 0.15f : 0.08f) * (1.f - 0.3f * wh::g_ink))); rt->FillRoundedRectangle({ r, round, round }, b);
     float in = Px(10.f), mid = Px(0.5f);
     D2D1_RECT_F up = D2D1::RectF(r.left + in, cy - Px(17.f), r.right - in, cy + mid), low = D2D1::RectF(r.left + in, cy, r.right - in, cy + Px(15.f));   // two lines, centred together
     auto C = DWRITE_TEXT_ALIGNMENT_CENTER;
@@ -880,7 +868,7 @@ void DrawTile(ID2D1RenderTarget* rt, ID2D1SolidColorBrush* b, const Tile& t, con
             break;
         case T_BATTERY: {
             float w = Px(25.f), bh = Px(12.f), x = (r.left + r.right - w - Px(3.f)) / 2.f, y = cy - Px(14.f);
-            b->SetColor(shade(0.38f)); rt->DrawRoundedRectangle({ D2D1::RectF(x, y, x + w, y + bh), Px(3.8f), Px(3.8f) }, b, Px(1.1f));
+            b->SetColor(shade(0.30f)); rt->DrawRoundedRectangle({ D2D1::RectF(x, y, x + w, y + bh), Px(3.8f), Px(3.8f) }, b, Px(1.1f));
             rt->FillRoundedRectangle({ D2D1::RectF(x + w + Px(1.4f), y + bh * 0.32f, x + w + Px(3.2f), y + bh * 0.68f), Px(1.f), Px(1.f) }, b);
             b->SetColor(g_info.ac ? D2D1::ColorF(0.20f, 0.78f, 0.35f, 1.f) : g_info.batt <= 20 ? D2D1::ColorF(1.f, 0.27f, 0.23f, 1.f) : ink);
             float fw = (w - Px(4.f)) * std::max(0.08f, g_info.batt / 100.f);
@@ -949,7 +937,7 @@ void Draw(ID2D1DeviceContext* rt) {
 
     // dividers: pinned | running | trash | information
     auto divider = [&](float x) {
-        br->SetColor(D2D1::ColorF(1, 1, 1, 0.16f));
+        br->SetColor(wh::SkinInk(0.16f));
         rt->FillRoundedRectangle({ D2D1::RectF(x - Px(0.5f), g.pillT + Px(18.f), x + Px(0.5f), g.pillB - Px(18.f)), Px(0.6f), Px(0.6f) }, br);
     };
     for (size_t i = 1; i < g_items.size(); i++) if (DividerBefore(i)) divider((g_items[i - 1].cx + g_items[i - 1].w / 2.f + g_items[i].cx - g_items[i].w / 2.f) / 2.f);
@@ -974,7 +962,7 @@ void Draw(ID2D1DeviceContext* rt) {
 
         if (g_cfg.showIndicators && it.running && !it.pinned) {   // pinned icons carry no dot: the copy right of the divider shows what is open
             bool front = std::find(it.wins.begin(), it.wins.end(), fgWin) != it.wins.end();   // the app in front gets a longer, brighter mark
-            br->SetColor(D2D1::ColorF(1, 1, 1, (front ? 0.95f : 0.55f) * op));
+            br->SetColor(wh::SkinInk((front ? 0.95f : 0.45f) * op));
             float hw = front ? Px(6.f) : Px(2.f), hh = Px(2.f);
             rt->FillRoundedRectangle({ D2D1::RectF(it.cx - hw, g.pillB - Px(6.5f) - hh, it.cx + hw, g.pillB - Px(6.5f) + hh), hh, hh }, br);
         }
@@ -1020,11 +1008,19 @@ void Draw(ID2D1DeviceContext* rt) {
     rt->SetTransform(D2D1::Matrix3x2F::Identity());
 }
 
+bool g_near;   // the pointer comes close to a Dock that is away: the glass gets ready, so it is there when the Dock comes up
+void LookBehind() {   // what the glass looks at: the pill as wide as it can get, in steps so it seldom changes
+    if (g_fullscreenHidden || !g_winW || (g_hide >= 0.995f && !g_near)) { g_behind.Off(); return; }
+    Geo g = PillGeo(); const int q = 64; float grow = MaxGrow() + Px(24.f); LONG l = (LONG)std::max(0.f, g.pillL - grow) / q * q, r = ((LONG)std::min((float)g_winW, g.pillR + grow) + q - 1) / q * q;
+    g_behind.On(g_win, { l, (LONG)std::max(0.f, g.pillT - Px(16.f)), r, (LONG)g_winH });
+}
+
+void Kick();
 void Render() {
     if (!g_layer.W() || !g_winW) return;
     if (g_inside || g_hide != g_hideTarget) wh::Awake();   // not for the facts on the tiles, every 2 s
-    g_behind.Shown(g_win, g_hide < 0.995f);   // before it slides in
-    if (auto* rt = g_layer.Begin()) { wh::g_back = &g_behind; wh::g_backX = wh::g_backY = 0; Draw(rt); wh::g_back = nullptr; g_layer.End(); }
+    LookBehind(); g_behind.Take(); if (auto* rt = g_layer.Begin()) { wh::g_back = &g_behind; Draw(rt); wh::g_back = nullptr; g_layer.End(); }
+    if (g_behind.Fading()) Kick();
     UpdateRegion();
 }
 
@@ -1462,7 +1458,7 @@ void CheckFullscreen() {
     bool fs = g_cfg.hideFullscreen && (st == QUNS_RUNNING_D3D_FULL_SCREEN || st == QUNS_PRESENTATION_MODE || CoversScreen());
     if (fs == g_fullscreenHidden) return;
     g_fullscreenHidden = fs;
-    if (fs) { ShowWindow(g_win, SW_HIDE); if (g_cfg.gameMode) GameMode(true); }
+    if (fs) { ShowWindow(g_win, SW_HIDE); g_behind.Off(); if (g_cfg.gameMode) GameMode(true); }
     else { GameMode(false); ShowWindow(g_win, SW_SHOWNA); InfoTick(); if (g_evDirty) SetTimer(g_win, kEventTimer, 60, nullptr); }
     SetTimer(g_win, kSlowTimer, fs ? 1000 : 3000, nullptr);   // back quickly when the game ends
     UpdateAppBar(); Kick();
@@ -1741,7 +1737,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             if (i >= 0 && !g_items[i].trash && !g_items[i].launcher && !g_items[i].quick) LaunchItem(Item(g_items[i]));
             return 0;
         }
-        case wh::WM_BEHIND: Kick(); return 0;
+        case wh::WM_BEHIND: if (g_pacer.Running()) g_dirty = true; else if (g_behind.News() && g_hide < 0.995f) Render(); return 0;   // what lies behind the glass changed
         case WM_TIMER:
             if (w == kFrameTimer) Frame();
             else if (w == kEventTimer) {
@@ -1755,11 +1751,9 @@ LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
                 bool low = cp.y >= g_mon.bottom - (LONG)Px(200.f) && cp.y <= g_mon.bottom && cp.x >= g_mon.left && cp.x < g_mon.right;
                 // Nothing else looks at the pointer while the Dock is away or while something is dragged over it (that sends us no mouse messages).
                 if (bool lp = LaunchpadOpen(); lp != g_launchpad) { g_launchpad = lp; if (lp) CloseFly(); Kick(); }
-                if (!g_ticking && !g_fullscreenHidden && !g_launchpad && low) {
-                    Geo gg = PillGeo(); float x = (float)(cp.x - g_mon.left);
-                    bool under = x >= gg.pillL - Px(24.f) && x <= gg.pillR + Px(24.f);
-                    if (under && (g_hideTarget > 0.5f ? cp.y >= g_mon.bottom - 3 : (GetAsyncKeyState(VK_LBUTTON) & 0x8000) && cp.y >= g_mon.bottom - g_winH + gg.pillT - Px(20.f))) Kick();
-                }
+                Geo gg = PillGeo(); float x = (float)(cp.x - g_mon.left); bool under = low && !g_fullscreenHidden && !g_launchpad && x >= gg.pillL - Px(24.f) && x <= gg.pillR + Px(24.f);
+                if (bool n = under && g_hideTarget > 0.5f; n != g_near) { g_near = n; if (g_hide >= 0.995f) LookBehind(); }
+                if (!g_ticking && under && (g_hideTarget > 0.5f ? cp.y >= g_mon.bottom - 3 : (GetAsyncKeyState(VK_LBUTTON) & 0x8000) && cp.y >= g_mon.bottom - g_winH + gg.pillT - Px(20.f))) Kick();
                 // explorer shows the auto-hide taskbar again when the cursor touches the screen edge: keep it hidden
                 static ULONGLONG tb; if (g_taskbarHidden && !g_fullscreenHidden && gfx::Ms() - tb >= 120) { tb = gfx::Ms(); ForEachTaskbar([](HWND h) { if (IsWindowVisible(h)) ShowWindow(h, SW_HIDE); }); }
                 {   // quick only when the pointer is near a Dock that is away: it must come up at once
@@ -1878,7 +1872,7 @@ void SettingsChanged() {
 }
 
 void Uninit() {
-    DestroyFly(); g_behind.Stop();
+    DestroyFly(); g_behind.Off();
     g_pacer.Stop();
     if (g_barRegistered) { APPBARDATA abd = { sizeof(abd), g_bar }; SHAppBarMessage(ABM_REMOVE, &abd); }
     ApplyTaskbar(true);

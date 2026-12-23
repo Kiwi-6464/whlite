@@ -31,6 +31,7 @@
 #include "../../sdk/whlite_sdk.h"
 #include "../../sdk/gfx.h"
 #include "../../sdk/popup.h"
+#include "../../sdk/blur.h"
 
 #include <windowsx.h>
 #include <mmsystem.h>
@@ -963,7 +964,7 @@ void Sleep_() {
     if (g_visible) return;
     FreeShot(); DropLayouts();
     for (auto& a : g_all) if (a.d2d) { a.d2d->Release(); a.d2d = nullptr; }
-    g_surf.Free(); gfx::G().Free();
+    g_surf.Free(); wh::Pipe().Free(); gfx::G().Free();
     std::set<std::wstring> keep; g_query.clear(); Filter();
     for (size_t i = 0; i < g_view.size() && i < (size_t)PerPage(); i++) { App& a = g_all[g_view[i]]; if (!a.folder) keep.insert(a.parse); else if (a.inFolder >= 0) for (int m : FolderMembers(a.inFolder)) keep.insert(g_all[m].parse); }
     EnterCriticalSection(&g_icCs);
