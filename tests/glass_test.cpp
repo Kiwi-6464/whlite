@@ -55,6 +55,7 @@ int main(int argc, char** argv) {
         auto full = [&] { See(g, 0, 0); D2D1_MAPPED_RECT m; cpu->Map(D2D1_MAP_OPTIONS_READ, &m); std::vector<BYTE> v(300 * 200 * 4); for (int y = 0; y < 200; y++) memcpy(&v[y * 1200], m.bits + y * m.pitch, 1200); cpu->Unmap(); return v; };
         a.Paint(0x2060c0); Pump(300); full(); auto one = full(), two = full(), three = full(); CHECK(one == two && two == three, "the same again"); a.Paint(0xc06020); Pump(300); auto four = full(), five = full(), six = full(); CHECK(four != three && four == five && five == six, "another one, and that again");
         a.Paint(0x406080); Pump(200); g.News(); See(g, 150, 100); a.Paint(0x406180); Pump(200); bool tiny = g.News(); a.Paint(0x407080); Pump(200); bool big = g.News(); CHECK(big && tiny != gfx::G().soft, "a change to see is drawn (%d), a tiny one not on the processor (%d)", big, tiny); See(g, 150, 100);
+        a.Paint(0x2060c0); Pump(200); g.News(); See(g, 150, 100); a.Paint(0xc06020); Pump(200); See(g, 150, 100); a.Paint(0x2060c0); Pump(200); CHECK(g.News(), "back to what was drawn before the last one: also something new"); See(g, 150, 100);
     }
 
     // text: white over dark, dark over bright, and it changes along
