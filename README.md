@@ -22,8 +22,8 @@ Icons grow smoothly under your pointer. Weather, processor, battery and clock si
 Click a tile and it folds out above the Dock.
 
 <p align="center">
-  <img src="docs/weather.png" width="340" alt="Weather forecast">
-  <img src="docs/calendar.png" width="340" alt="Calendar">
+  <img src="docs/weather.png" width="49%" alt="Weather forecast">
+  <img src="docs/calendar.png" width="49%" alt="Calendar">
 </p>
 
 - Drag an app, shortcut or folder in to pin it, pull it out to remove it.
@@ -44,6 +44,12 @@ Clocks, a calendar, a focus timer, notes, storage and more, right on your deskto
 
 <p align="center"><img src="docs/widgets.png" alt="Desktop widgets"></p>
 
+## Statistics
+
+Processor, graphics card, memory and frame rate on top of your game, as see-through as you like.
+
+<p align="center"><img src="docs/stats.png" width="600" alt="Processor, graphics card, memory and frame rate"></p>
+
 ## Settings
 
 What you change most is on the first page. Wallpapers come straight from your own Wallpaper Engine library.
@@ -56,7 +62,6 @@ What you change most is on the first page. Wallpapers come straight from your ow
 | --- | --- |
 | **Launchpad** | All your apps in one grid, on a tap of the Windows key |
 | **Wallpaper** | Plays video and image wallpapers, and pauses when a window covers the screen |
-| **Statistics** | CPU, GPU, memory and frame rate on top of your game, as see-through as you like |
 | **Window borders** | Removes the line around windows |
 
 You switch every part on or off separately. whlite speaks English, German, French, Spanish and Dutch, or follows the language of Windows. A language is one column in [`ui/lang.tsv`](ui/lang.tsv).
