@@ -24,7 +24,7 @@
     $name: Grootte
     $min: 60
     $max: 200
-  - Transparency: 90
+  - Transparency: 45
     $name: Doorzichtigheid
     $min: 0
     $max: 100
@@ -79,7 +79,7 @@ gfx::Surface g_layer;
 bool g_visible = false;
 int g_hot = 0;
 
-struct Cfg { bool visible = false, graph = true, cores = true, cpu = true, gpu = true, ram = true, net = true, disk = true, bat = true, fps = true; int pos = 0, scale = 100, clear = 90, interval = 1000; } g_cfg;
+struct Cfg { bool visible = false, graph = true, cores = true, cpu = true, gpu = true, ram = true, net = true, disk = true, bat = true, fps = true; int pos = 0, scale = 100, clear = 45, interval = 1000; } g_cfg;
 
 // ---- sampling -----------------------------------------------------------------------------------------------------------------------
 constexpr int kHist = 60;
@@ -378,26 +378,6 @@ std::vector<Row> Rows(const Stats& st) {
     return r;
 }
 
-bool Covered() {   // a game or film fills the screen: reading the screen would cost frames
-    HWND f = GetForegroundWindow(); RECT r; if (!f || f == GetShellWindow() || !GetWindowRect(f, &r)) return false;
-    wchar_t c[32] = {}; GetClassNameW(f, c, 32); if (!wcscmp(c, L"WorkerW") || !wcsncmp(c, L"whlite", 6)) return false;
-    MONITORINFO mi = { sizeof(mi) }; GetMonitorInfoW(MonitorFromPoint({ 0, 0 }, MONITOR_DEFAULTTOPRIMARY), &mi); RECT u; return UnionRect(&u, &r, &mi.rcMonitor) && EqualRect(&u, &r) && !IsZoomed(f);
-}
-
-// How bright the screen is behind each strip of 4 pixels, once per refresh: every line of text picks white or dark for itself.
-std::vector<float> g_lum;
-void Look(RECT r) {
-    const int w = r.right - r.left, h = r.bottom - r.top, n = std::max(1, h / 4); g_lum.resize(n, 0.f);
-    if (Covered()) { std::fill(g_lum.begin(), g_lum.end(), 0.f); return; }
-    BITMAPINFO bi = {}; bi.bmiHeader = { sizeof(BITMAPINFOHEADER), 8, -n, 1, 32, BI_RGB }; void* px = nullptr; HDC s = GetDC(nullptr), d = CreateCompatibleDC(s); HBITMAP b = CreateDIBSection(s, &bi, DIB_RGB_COLORS, &px, nullptr, 0);
-    if (b) {
-        HGDIOBJ o = SelectObject(d, b); SetStretchBltMode(d, HALFTONE); const bool ok = StretchBlt(d, 0, 0, 8, n, s, r.left, r.top, w, h, SRCCOPY); GdiFlush();
-        if (ok) for (int y = 0; y < n; y++) { float q = 0; for (int x = 0; x < 8; x++) { DWORD c = ((DWORD*)px)[y * 8 + x]; q += 0.11f * (c & 255) + 0.59f * (c >> 8 & 255) + 0.30f * (c >> 16 & 255); } g_lum[y] = q / (8 * 255); }
-        SelectObject(d, o); DeleteObject(b);
-    }
-    DeleteDC(d); ReleaseDC(nullptr, s);
-}
-
 void Draw() {
     if (!g_win || !g_visible) return;
     Stats st; { EnterCriticalSection(&g_cs); st = g_st; LeaveCriticalSection(&g_cs); }
@@ -411,37 +391,34 @@ void Draw() {
     MONITORINFO mi = { sizeof(mi) }; GetMonitorInfoW(MonitorFromPoint({ 0, 0 }, MONITOR_DEFAULTTOPRIMARY), &mi); const float mg = 14 * s;
     const int x = (int)((g_cfg.pos & 1) ? mi.rcMonitor.right - W - mg - m : mi.rcMonitor.left + mg - m), y0 = (int)((g_cfg.pos & 2) ? mi.rcMonitor.bottom - H - mg - 40 * s - m : mi.rcMonitor.top + mg - m);
     SetWindowPos(g_win, HWND_TOPMOST, x, y0, ww, hh, SWP_NOACTIVATE);
-    Look({ x + (int)m, y0 + (int)m, x + (int)(m + W), y0 + (int)(m + H) });
     auto* rt = g_layer.Begin(); if (!rt) return;
     if (g_fontScale != s) { gfx::Release(g_fL); gfx::Release(g_fV); g_fL = gfx::Font(L"Segoe UI Variable Text", 12.5f * s, DWRITE_FONT_WEIGHT_SEMI_BOLD); g_fV = gfx::Font(L"Segoe UI Variable Text", 13.f * s, DWRITE_FONT_WEIGHT_SEMI_BOLD); g_fontScale = s; }
     ID2D1SolidColorBrush* br = nullptr; rt->CreateSolidColorBrush(D2D1::ColorF(0, 0, 0, 1), &br);
     if (br) {
         const D2D1_RECT_F box = D2D1::RectF(m, m, m + W, m + H);
+        rt->SetTransform(D2D1::Matrix3x2F::Translation(m, m));
+        rt->SetTransform(D2D1::Matrix3x2F::Identity());
         br->SetColor(D2D1::ColorF(0, 0, 0, 1 - g_cfg.clear / 100.f)); rt->FillRoundedRectangle({ box, 14.f * s, 14.f * s }, br);
         br->SetColor(D2D1::ColorF(0.55f, 0.57f, 0.62f, 0.55f)); rt->DrawRoundedRectangle({ D2D1::RectF(box.left + 0.5f, box.top + 0.5f, box.right - 0.5f, box.bottom - 0.5f), 14.f * s, 14.f * s }, br, 1.f);   // a grey that shows on black and on white
         rt->SetTransform(D2D1::Matrix3x2F::Translation(m, m));
-        const D2D1_COLOR_F black = D2D1::ColorF(0, 0, 0); bool dark = false;   // dark: this line is written dark, because the page behind it is bright
-        auto look = [&](float y0, float y1) { float q = 0; int a = std::clamp((int)(y0 / 4), 0, (int)g_lum.size() - 1), b = std::clamp((int)(y1 / 4), a, (int)g_lum.size() - 1); for (int k = a; k <= b; k++) q += g_lum[k]; static std::map<int, bool> was; bool& w = was[(int)y0]; dark = w = q / (b - a + 1) > (w ? 0.45f : 0.60f); };   // stays as it was in between, so it does not flicker
-        auto well = [&](float y0, float y1) { look(y0, y1); return dark ? D2D1::ColorF(0.55f, 0.56f, 0.60f, 0.55f) : D2D1::ColorF(0.25f, 0.26f, 0.29f, 0.72f); };   // what bars and graphs lie in
-        auto tone = [&](D2D1_COLOR_F c) { float k = dark ? std::min(1.f, 0.40f / (0.30f * c.r + 0.59f * c.g + 0.11f * c.b)) : 1.f; return D2D1::ColorF(c.r * k, c.g * k, c.b * k); };   // the names keep their colour, deep enough to read on a light page
+        const D2D1_COLOR_F well = D2D1::ColorF(0.25f, 0.26f, 0.29f, 0.72f);   // what bars and graphs lie in
         auto text = [&](const std::wstring& t, IDWriteTextFormat* f, float x0, float x1, float y, D2D1_COLOR_F c) {
-            if (!dark) { br->SetColor(D2D1::ColorF(0, 0, 0, 0.35f)); rt->DrawText(t.c_str(), (UINT32)t.size(), f, D2D1::RectF(x0, y + s, x1, y + rowH + s), br); }   // a soft shadow below the letters
+            { br->SetColor(D2D1::ColorF(0, 0, 0, 0.35f)); rt->DrawText(t.c_str(), (UINT32)t.size(), f, D2D1::RectF(x0, y + s, x1, y + rowH + s), br); }   // a soft shadow below the letters
             br->SetColor(c); rt->DrawText(t.c_str(), (UINT32)t.size(), f, D2D1::RectF(x0, y, x1, y + rowH), br);
         };
         float y = pad;
         for (auto& r : rows) {
-            look(y, y + rowH);
-            text(r.label, g_fL, pad, pad + labW, y, tone(r.col)); text(r.value, g_fV, pad + labW, pad + labW + valW, y, dark ? black : D2D1::ColorF(1, 1, 1));
+            text(r.label, g_fL, pad, pad + labW, y, r.col); text(r.value, g_fV, pad + labW, pad + labW + valW, y, D2D1::ColorF(1, 1, 1));
             y += rowH;
             if (r.bar >= 0) {
-                br->SetColor(well(y, y + 4)); rt->FillRoundedRectangle({ D2D1::RectF(pad, y, W - pad, y + 3.f * s), 1.5f * s, 1.5f * s }, br);
+                br->SetColor(well); rt->FillRoundedRectangle({ D2D1::RectF(pad, y, W - pad, y + 3.f * s), 1.5f * s, 1.5f * s }, br);
                 br->SetColor(r.col); rt->FillRoundedRectangle({ D2D1::RectF(pad, y, pad + (W - 2 * pad) * std::clamp(r.bar / 100.f, 0.f, 1.f), y + 3.f * s), 1.5f * s, 1.5f * s }, br);
                 y += 5.f * s;
             }
             if (r.graph && r.graph->n > 1) {
                 float mx = r.gmax; if (mx <= 0) { mx = 30; for (int i = 0; i < r.graph->n; i++) mx = std::max(mx, r.graph->v[i] * 1.15f); }
                 float gx = pad, gw = W - 2 * pad, gy1 = y + gH;
-                br->SetColor(well(y, y + gH)); rt->FillRectangle(D2D1::RectF(gx, y, gx + gw, y + gH), br);
+                br->SetColor(well); rt->FillRectangle(D2D1::RectF(gx, y, gx + gw, y + gH), br);
                 br->SetColor(r.col);
                 for (int i = 0; i < r.graph->n; i++) {
                     float bh = std::clamp(r.graph->v[i] / mx, 0.f, 1.f) * (gH - 2.f * s), x0 = gx + gw * (kHist - r.graph->n + i) / kHist;
@@ -451,10 +428,9 @@ void Draw() {
             }
             if (&r == &rows.front() && g_cfg.cores && !st.core.empty() && g_cfg.cpu) {
                 float n = (float)st.core.size(), gap = 2.f * s, cwid = (W - 2 * pad - gap * (n - 1)) / n, ch = 20.f * s;
-                const D2D1_COLOR_F track = well(y, y + ch);
-                for (int c = 0; c < (int)n; c++) {
+                                for (int c = 0; c < (int)n; c++) {
                     float x = pad + c * (cwid + gap), fill = std::clamp(st.core[c] / 100.f, 0.f, 1.f) * ch;
-                    br->SetColor(track); rt->FillRectangle(D2D1::RectF(x, y + 2.f * s, x + cwid, y + 2.f * s + ch), br);
+                    br->SetColor(well); rt->FillRectangle(D2D1::RectF(x, y + 2.f * s, x + cwid, y + 2.f * s + ch), br);
                     br->SetColor(D2D1::ColorF(0.36f, 0.68f, 1.f)); rt->FillRectangle(D2D1::RectF(x, y + 2.f * s + ch - fill, x + cwid, y + 2.f * s + ch), br);
                 }
                 y += 26.f * s;
@@ -505,7 +481,7 @@ void LoadCfg() {
     auto& s = wh::S();
     g_cfg.visible = s.Bool(L"Stats.Visible", false);
     std::wstring p = s.Str(L"Stats.Position", L"topleft"); g_cfg.pos = p == L"topright" ? 1 : p == L"bottomleft" ? 2 : p == L"bottomright" ? 3 : 0;
-    g_cfg.scale = std::clamp(s.Int(L"Stats.Scale", 100), 60, 200); g_cfg.clear = std::clamp(s.Int(L"Stats.Transparency", 90), 0, 100);
+    g_cfg.scale = std::clamp(s.Int(L"Stats.Scale", 100), 60, 200); g_cfg.clear = std::clamp(s.Int(L"Stats.Transparency", 45), 0, 100);
     g_cfg.interval = std::clamp(s.Int(L"Stats.Interval", 1000), 500, 5000);
     g_cfg.graph = s.Bool(L"Stats.Graph", true); g_cfg.cores = s.Bool(L"Stats.Cores", true);
     g_cfg.cpu = s.Bool(L"Stats.ShowCpu", true); g_cfg.gpu = s.Bool(L"Stats.ShowGpu", true); g_cfg.ram = s.Bool(L"Stats.ShowRam", true); g_cfg.net = s.Bool(L"Stats.ShowNet", true);

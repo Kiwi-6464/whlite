@@ -1,7 +1,7 @@
 Stats.Visible	i	0
 Stats.Position	s	topleft
 Stats.Scale	i	100
-Stats.Transparency	i	90
+Stats.Transparency	i	45
 Stats.Interval	s	1000
 Stats.Graph	i	1
 Stats.Cores	i	1

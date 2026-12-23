@@ -190,6 +190,7 @@
 #include <windowsx.h>
 #include <sddl.h>
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <map>
 #include <memory>
@@ -214,6 +215,7 @@ struct Widget {
     float scale = 1.f;
     HWND hwnd = nullptr;
     std::unique_ptr<gfx::Surface> surf;
+    ID2D1Bitmap1* kept = nullptr; unsigned long long keptOf = 0;   // the widget without the card that follows the pointer
     int w = 0, h = 0;          // pixels
     int x = 0, y = 0;          // screen position, pixels
     bool placed = false;
@@ -267,6 +269,7 @@ D2D1_COLOR_F Accent(float a = 1.f) { return D2D1::ColorF(0.04f, 0.52f, 1.f, a); 
 
 void Txt(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, const std::wstring& s, IDWriteTextFormat* f, D2D1_RECT_F r, D2D1_COLOR_F c) {
     if (!f) return;
+    if (c.r > 0.5f && c.a > 0.4f) for (float o : { 1.f, 2.f }) { br->SetColor(D2D1::ColorF(0, 0, 0, 0.26f)); rt->DrawText(s.c_str(), (UINT32)s.size(), f, D2D1::RectF(r.left, r.top + o, r.right, r.bottom + o), br); }
     br->SetColor(c);
     rt->DrawText(s.c_str(), (UINT32)s.size(), f, r, br);
 }
@@ -293,7 +296,7 @@ void Arc(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float cx, float cy, f
     if (sk) sk->Release(); if (pg) pg->Release(); if (ss) ss->Release(); fac->Release();
 }
 
-// Clear glass: smoked just enough to read on, light from above, a bright cut edge.
+// Clear glass: you look straight through it, with light from above and a bright cut edge. The text has a soft shadow to read on any wallpaper.
 // shortcut: no blur, the wallpaper behind it moves and a copy would stand still; use one once Windows draws a live blur here again.
 void Panel(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float H, float rad) {
     D2D1_ROUNDED_RECT rr = { D2D1::RectF(0.5f, 0.5f, W - 0.5f, H - 0.5f), rad, rad };
@@ -303,9 +306,9 @@ void Panel(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float H, f
         if (gb) { draw(gb); gb->Release(); } if (gs) gs->Release();
     };
     auto White = [](float a) { return D2D1::ColorF(1, 1, 1, a); };
-    br->SetColor(D2D1::ColorF(0.05f, 0.06f, 0.09f, 0.60f)); rt->FillRoundedRectangle(rr, br);
-    grad({ { 0.f, White(0.08f) }, { 0.3f, White(0.03f) }, { 1.f, White(0.02f) } }, { 0, H }, [&](ID2D1Brush* b) { rt->FillRoundedRectangle(rr, b); });
-    grad({ { 0.f, White(0.30f) }, { 0.35f, White(0.16f) }, { 0.65f, White(0.13f) }, { 1.f, White(0.24f) } }, { W, H }, [&](ID2D1Brush* b) { rt->DrawRoundedRectangle(rr, b, 1.f); });
+    br->SetColor(D2D1::ColorF(0.05f, 0.06f, 0.09f, 0.20f)); rt->FillRoundedRectangle(rr, br);
+    grad({ { 0.f, White(0.13f) }, { 0.35f, White(0.04f) }, { 1.f, White(0.02f) } }, { 0, H }, [&](ID2D1Brush* b) { rt->FillRoundedRectangle(rr, b); });
+    grad({ { 0.f, White(0.55f) }, { 0.35f, White(0.22f) }, { 0.65f, White(0.18f) }, { 1.f, White(0.42f) } }, { W, H }, [&](ID2D1Brush* b) { rt->DrawRoundedRectangle(rr, b, 1.f); });
 }
 
 // ---- widget drawing ----------------------------------------------------------------------------------------------------
@@ -433,7 +436,7 @@ void DrawCountdown(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, fl
     wchar_t big[16]; swprintf(big, 16, L"%d", std::abs(n));
     const wchar_t* sub = n == 0 ? wh::Tr(L"Vandaag!") : n > 0 ? (n == 1 ? wh::Tr(L"dag te gaan") : wh::Tr(L"dagen te gaan")) : (n == -1 ? wh::Tr(L"dag geleden") : wh::Tr(L"dagen geleden"));
     if (n == 0) wcscpy(big, L"\U0001F389");
-    Txt(rt, br, big, Fmt(54.f * u, DWRITE_FONT_WEIGHT_LIGHT, 1, n == 0 ? L"Segoe UI Emoji" : L"Segoe UI Variable Display"), D2D1::RectF(0, 38.f * u, W, 108.f * u), Accent());
+    Txt(rt, br, big, Fmt(54.f * u, DWRITE_FONT_WEIGHT_LIGHT, 1, n == 0 ? L"Segoe UI Emoji" : L"Segoe UI Variable Display"), D2D1::RectF(0, 38.f * u, W, 108.f * u), Ink());
     Txt(rt, br, sub, Fmt(15.f * u, DWRITE_FONT_WEIGHT_MEDIUM, 1), D2D1::RectF(0, H - 40.f * u, W, H - 12.f * u), Ink(0.65f));
 }
 
@@ -778,6 +781,27 @@ int HeatDayAt(float x, float y, int today) {
 const D2D1_RECT_F kTabR[2] = { { 12, 10, 84, 36 }, { 90, 10, 152, 36 } };
 const D2D1_RECT_F kRngR[3] = { { 390, 10, 424, 36 }, { 430, 10, 468, 36 }, { 474, 10, 508, 36 } };
 
+void DrawClaudeTip(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br) {
+    float u = U(); int today = TodayDay(); if (g_ctab) return;
+    if (g_chover >= 0 && g_chover <= today) {   // hover: date and the day's numbers
+        DayUse d; if (g_ucsInit) EnterCriticalSection(&g_ucs); auto it = g_use.find(g_chover); if (it != g_use.end()) d = it->second; if (g_ucsInit) LeaveCriticalSection(&g_ucs);
+        FILETIME ft; ULONGLONG v = (ULONGLONG)g_chover * 864000000000ull + 432000000000ull; ft.dwLowDateTime = (DWORD)v; ft.dwHighDateTime = (DWORD)(v >> 32);
+        SYSTEMTIME st; FileTimeToSystemTime(&ft, &st);
+        static const wchar_t* mn[12] = { L"Jan", L"Feb", L"Mar", L"Apr", L"May", L"Jun", L"Jul", L"Aug", L"Sep", L"Oct", L"Nov", L"Dec" };
+        static const wchar_t* wd[7] = { L"Mon", L"Tue", L"Wed", L"Thu", L"Fri", L"Sat", L"Sun" };
+        wchar_t l1[48], l2[80]; swprintf(l1, 48, L"%ls, %ls %d, %d", wd[g_chover % 7], mn[st.wMonth - 1], st.wDay, st.wYear);
+        if (d.msgs > 0) swprintf(l2, 80, L"%lld messages \u00B7 %ls tokens \u00B7 %lld session%ls", d.msgs, Big((double)d.tok).c_str(), d.sess, d.sess == 1 ? L"" : L"s"); else wcscpy(l2, L"No activity");
+        int back = today - g_chover, row = (today + 1) % 7, c = kHcols - 1 - ((back + (6 - row)) / 7), r = ((row - back) % 7 + 7) % 7;
+        float tw = 236.f, th = 44.f, cx = kHx + c * kHp + kHc / 2, cy = kHy + r * kHp;
+        float tx = std::clamp(cx - tw / 2, 6.f, 520.f - tw - 6.f), ty = cy - th - 6.f; if (ty < 44.f) ty = cy + kHc + 6.f;
+        D2D1_RECT_F bx = D2D1::RectF(tx * u, ty * u, (tx + tw) * u, (ty + th) * u);
+        br->SetColor(D2D1::ColorF(0.10f, 0.10f, 0.12f, 0.97f)); rt->FillRoundedRectangle({ bx, 7.f * u, 7.f * u }, br);
+        br->SetColor(D2D1::ColorF(1.f, 1.f, 1.f, 0.16f)); rt->DrawRoundedRectangle({ bx, 7.f * u, 7.f * u }, br, 1.f);
+        Txt(rt, br, l1, Fmt(12.5f * u, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0), D2D1::RectF(bx.left + 10.f * u, bx.top + 5.f * u, bx.right - 6.f * u, bx.top + 23.f * u), D2D1::ColorF(1.f, 1.f, 1.f, 0.97f));
+        Txt(rt, br, l2, Fmt(11.5f * u, DWRITE_FONT_WEIGHT_NORMAL, 0), D2D1::RectF(bx.left + 10.f * u, bx.top + 23.f * u, bx.right - 6.f * u, bx.bottom - 3.f * u), D2D1::ColorF(1.f, 1.f, 1.f, 0.62f));
+    }
+}
+
 void DrawClaude(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float H) {
     float u = U(); int today = TodayDay();
     int minDay = g_crange == 0 ? 0 : g_crange == 1 ? today - 29 : today - 6;
@@ -840,23 +864,6 @@ void DrawClaude(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float
             long long rr = (long long)(std::floor(r / mag + 0.5) * mag); if (rr < 1) rr = 1;
             Txt(rt, br, L"You've used ~" + Thousands(rr) + L"× more tokens than Pride and Prejudice", Fmt(11.f * u, DWRITE_FONT_WEIGHT_NORMAL, 0), D2D1::RectF(12.f * u, 262.f * u, W - 12.f * u, 282.f * u), Ink(0.55f));
         } else if (g_scanBusy || !g_useLoaded) Txt(rt, br, L"Reading your Claude Code sessions…", Fmt(11.f * u, DWRITE_FONT_WEIGHT_NORMAL, 0), D2D1::RectF(12.f * u, 262.f * u, W - 12.f * u, 282.f * u), Ink(0.55f));
-        if (g_chover >= 0 && g_chover <= today) {   // hover: date and the day's numbers
-            DayUse d; if (g_ucsInit) EnterCriticalSection(&g_ucs); auto it = g_use.find(g_chover); if (it != g_use.end()) d = it->second; if (g_ucsInit) LeaveCriticalSection(&g_ucs);
-            FILETIME ft; ULONGLONG v = (ULONGLONG)g_chover * 864000000000ull + 432000000000ull; ft.dwLowDateTime = (DWORD)v; ft.dwHighDateTime = (DWORD)(v >> 32);
-            SYSTEMTIME st; FileTimeToSystemTime(&ft, &st);
-            static const wchar_t* mn[12] = { L"Jan", L"Feb", L"Mar", L"Apr", L"May", L"Jun", L"Jul", L"Aug", L"Sep", L"Oct", L"Nov", L"Dec" };
-            static const wchar_t* wd[7] = { L"Mon", L"Tue", L"Wed", L"Thu", L"Fri", L"Sat", L"Sun" };
-            wchar_t l1[48], l2[80]; swprintf(l1, 48, L"%ls, %ls %d, %d", wd[g_chover % 7], mn[st.wMonth - 1], st.wDay, st.wYear);
-            if (d.msgs > 0) swprintf(l2, 80, L"%lld messages \u00B7 %ls tokens \u00B7 %lld session%ls", d.msgs, Big((double)d.tok).c_str(), d.sess, d.sess == 1 ? L"" : L"s"); else wcscpy(l2, L"No activity");
-            int back = today - g_chover, row = (today + 1) % 7, c = kHcols - 1 - ((back + (6 - row)) / 7), r = ((row - back) % 7 + 7) % 7;
-            float tw = 236.f, th = 44.f, cx = kHx + c * kHp + kHc / 2, cy = kHy + r * kHp;
-            float tx = std::clamp(cx - tw / 2, 6.f, 520.f - tw - 6.f), ty = cy - th - 6.f; if (ty < 44.f) ty = cy + kHc + 6.f;
-            D2D1_RECT_F bx = D2D1::RectF(tx * u, ty * u, (tx + tw) * u, (ty + th) * u);
-            br->SetColor(D2D1::ColorF(0.10f, 0.10f, 0.12f, 0.97f)); rt->FillRoundedRectangle({ bx, 7.f * u, 7.f * u }, br);
-            br->SetColor(D2D1::ColorF(1.f, 1.f, 1.f, 0.16f)); rt->DrawRoundedRectangle({ bx, 7.f * u, 7.f * u }, br, 1.f);
-            Txt(rt, br, l1, Fmt(12.5f * u, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0), D2D1::RectF(bx.left + 10.f * u, bx.top + 5.f * u, bx.right - 6.f * u, bx.top + 23.f * u), D2D1::ColorF(1.f, 1.f, 1.f, 0.97f));
-            Txt(rt, br, l2, Fmt(11.5f * u, DWRITE_FONT_WEIGHT_NORMAL, 0), D2D1::RectF(bx.left + 10.f * u, bx.top + 23.f * u, bx.right - 6.f * u, bx.bottom - 3.f * u), D2D1::ColorF(1.f, 1.f, 1.f, 0.62f));
-        }
     } else {
         std::vector<std::pair<long long, int>> v; for (auto& m : mt) v.push_back({ m.second, m.first });
         std::sort(v.begin(), v.end(), [](auto& a, auto& b) { return a.first > b.first; });
@@ -940,6 +947,7 @@ void DrawBody(int type, ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float 
     }
 }
 
+unsigned long long StampOf(const Widget& w, const SYSTEMTIME& t);
 void Draw(Widget& w) {
     if (!w.surf) return;
     ID2D1DeviceContext* rt = w.surf->Begin();
@@ -953,14 +961,24 @@ void Draw(Widget& w) {
             float ang = std::sin(gfx::Ms() / 70.0 + w.phase) * 1.1f;
             rt->SetTransform(D2D1::Matrix3x2F::Scale(0.95f, 0.95f, D2D1::Point2F(W / 2, H / 2)) * D2D1::Matrix3x2F::Rotation(ang, D2D1::Point2F(W / 2, H / 2)));
         }
-        DrawBody(w.type, rt, br, W, H);
+        if (w.type == T_CLAUDE && !g_edit) {   // the pointer moves over 180 days: only the card is new, the rest is a picture
+            SYSTEMTIME t; GetLocalTime(&t); const unsigned long long of = StampOf(w, t) / 100000 * 8 + (unsigned long long)g_cfg.size[w.type];
+            if (w.kept && w.keptOf == of) rt->DrawBitmap(w.kept);
+            else {
+                DrawBody(w.type, rt, br, W, H); gfx::Release(w.kept); rt->Flush();
+                D2D1_BITMAP_PROPERTIES1 bp = D2D1::BitmapProperties1(D2D1_BITMAP_OPTIONS_NONE, D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 96.f, 96.f);
+                if (SUCCEEDED(rt->CreateBitmap({ (UINT32)w.w, (UINT32)w.h }, nullptr, 0, &bp, &w.kept)) && FAILED(w.kept->CopyFromRenderTarget(nullptr, rt, nullptr))) gfx::Release(w.kept);
+                w.keptOf = of;
+            }
+            DrawClaudeTip(rt, br);
+        } else DrawBody(w.type, rt, br, W, H);
         if (g_edit) {   // delete badge
             br->SetColor(D2D1::ColorF(0.95f, 0.27f, 0.25f, 1.f)); rt->FillEllipse({ { 14.f * u, 14.f * u }, 11.f * u, 11.f * u }, br);
             br->SetColor(D2D1::ColorF(1, 1, 1, 1)); rt->FillRoundedRectangle({ D2D1::RectF(8.f * u, 12.5f * u, 20.f * u, 15.5f * u), 1.5f * u, 1.5f * u }, br);
         }
         br->Release();
     }
-    w.surf->End(g_edit ? 0 : 1);
+    w.surf->End(0);   // never wait for the screen: the desktop, and with it the pointer, would wait too
 }
 
 // ---- windows ---------------------------------------------------------------------------------------------------------------
@@ -1147,7 +1165,7 @@ bool Build(Widget& w) {
 }
 
 void DestroyW(Widget& w) {
-    w.surf.reset();
+    gfx::Release(w.kept); w.surf.reset();
     if (w.hwnd && IsWindow(w.hwnd)) { SetWindowLongPtrW(w.hwnd, GWLP_USERDATA, 0); DestroyWindow(w.hwnd); }
     w.hwnd = nullptr;
 }
@@ -1273,7 +1291,7 @@ void Tick() {
         if (prog) {
             bool lost = prog != g_prog;
             for (auto& w : g_w) if (!w->hwnd || !IsWindow(w->hwnd) || GetParent(w->hwnd) != prog) lost = true;
-            if (lost) { g_prog = prog; for (auto& w : g_w) { if (w->hwnd && !IsWindow(w->hwnd)) w->hwnd = nullptr; w->surf.reset(); if (w->hwnd) DestroyW(*w); Build(*w); } }
+            if (lost) { g_prog = prog; for (auto& w : g_w) { if (w->hwnd && !IsWindow(w->hwnd)) w->hwnd = nullptr; gfx::Release(w->kept); w->surf.reset(); if (w->hwnd) DestroyW(*w); Build(*w); } }
             else if (!g_w.empty()) {
                 HWND top = GetWindow(prog, GW_CHILD);
                 bool ours = false; for (auto& w : g_w) if (w->hwnd == top) ours = true;
@@ -1457,8 +1475,8 @@ void OpenGallery(POINT at) {
 
 // Long press on the bare desktop (not on a widget, not on a window) opens the gallery. No polling: a low-level mouse hook only
 // forwards button presses (and the first big move while one is armed); the hold time is a one-shot timer.
-HHOOK g_hook = nullptr;
-bool g_armed = false; POINT g_p0 = {};
+HANDLE g_hookThread = nullptr; DWORD g_hookTid = 0;
+std::atomic<bool> g_armed = false; POINT g_p0 = {};
 constexpr UINT WM_PRESS = WM_APP + 3, WM_CANCEL = WM_APP + 4;
 
 LRESULT CALLBACK MouseLL(int code, WPARAM wp, LPARAM lp) {
@@ -1469,6 +1487,11 @@ LRESULT CALLBACK MouseLL(int code, WPARAM wp, LPARAM lp) {
         else if (wp == WM_MOUSEMOVE && g_armed && (std::abs(ms->pt.x - g_p0.x) > 8 || std::abs(ms->pt.y - g_p0.y) > 8)) { g_armed = false; PostMessageW(g_msg, WM_CANCEL, 0, 0); }
     }
     return CallNextHookEx(nullptr, code, wp, lp);
+}
+
+DWORD WINAPI HookThread(LPVOID) {   // a thread that does nothing else: Windows holds the pointer until the hook has answered, so it must never wait for a widget being drawn
+    HHOOK k = SetWindowsHookExW(WH_MOUSE_LL, MouseLL, GetModuleHandleW(nullptr), 0); MSG m; while (GetMessageW(&m, nullptr, 0, 0) > 0) DispatchMessageW(&m);
+    if (k) UnhookWindowsHookEx(k); return 0;
 }
 
 void OnPress(POINT c) {
@@ -1603,7 +1626,7 @@ bool Init() {
     Sample();
     Sync();
     SetTimer(g_msg, kTick, 500, nullptr);
-    g_hook = SetWindowsHookExW(WH_MOUSE_LL, MouseLL, GetModuleHandleW(nullptr), 0);
+    g_hookThread = CreateThread(nullptr, 0, HookThread, nullptr, 0, &g_hookTid); if (g_hookThread) SetThreadPriority(g_hookThread, THREAD_PRIORITY_HIGHEST);
     return true;
 }
 
@@ -1611,7 +1634,7 @@ void SettingsChanged() { LoadCfg(); Sync(); }
 
 void Uninit() {
     wh::S().SetInt(L"Claude.Tab", g_ctab); wh::S().SetInt(L"Claude.Range", g_crange);
-    if (g_hook) { UnhookWindowsHookEx(g_hook); g_hook = nullptr; }
+    if (g_hookThread) { PostThreadMessageW(g_hookTid, WM_QUIT, 0, 0); WaitForSingleObject(g_hookThread, 1000); CloseHandle(g_hookThread); g_hookThread = nullptr; }
     HideGrid(); if (g_edit) { g_editPace.Stop(); KillTimer(g_msg, 2); }
     for (auto& w : g_w) DestroyW(*w);
     g_w.clear();

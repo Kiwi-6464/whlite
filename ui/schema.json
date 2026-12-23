@@ -514,7 +514,7 @@
     "name": "Doorzichtigheid",
     "description": "",
     "group": "Stats",
-    "default": 90,
+    "default": 45,
     "min": 0,
     "max": 100,
     "type": "int"
