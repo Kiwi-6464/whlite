@@ -183,6 +183,7 @@
 
 #include <winsock2.h>
 #include <iphlpapi.h>
+#include "../../sdk/backdrop.h"
 #include "../../sdk/whlite_sdk.h"
 #include "../../sdk/gfx.h"
 #include "../../sdk/popup.h"
@@ -215,7 +216,8 @@ struct Widget {
     float scale = 1.f;
     HWND hwnd = nullptr;
     std::unique_ptr<gfx::Surface> surf;
-    ID2D1Bitmap1* kept = nullptr; unsigned long long keptOf = 0;   // the widget without the card that follows the pointer
+    ID2D1Bitmap1* kept = nullptr; unsigned long long keptOf = 0; POINT keptAt = {};   // how it looks, without the card that follows the pointer
+    bool dark = false;   // dark text, on a bright part of the wallpaper
     int w = 0, h = 0;          // pixels
     int x = 0, y = 0;          // screen position, pixels
     bool placed = false;
@@ -264,7 +266,9 @@ IDWriteTextFormat* Fmt(float px, DWRITE_FONT_WEIGHT wt, int align = 0, const wch
 void DropFonts() { for (auto& [k, v] : g_fonts) if (v) v->Release(); g_fonts.clear(); }
 
 // ---- colours ---------------------------------------------------------------------------------------------------------
-D2D1_COLOR_F Ink(float a = 1.f) { if (a >= 0.4f) a = std::max(a, 0.78f); return D2D1::ColorF(1, 1, 1, a); }   // on glass grey text needs body; below 0.4 it is a fill
+wh::Backdrop g_soft; ULONGLONG g_softOf = 0; ID2D1Bitmap* g_softBmp = nullptr; RECT g_screen = {};   // the wallpaper, small and soft
+bool g_dark = false;   // of the widget being drawn
+D2D1_COLOR_F Ink(float a = 1.f) { if (a >= 0.4f) a = std::max(a, 0.78f); return g_dark ? D2D1::ColorF(0.05f, 0.05f, 0.07f, a) : D2D1::ColorF(1, 1, 1, a); }   // on glass grey text needs body; below 0.4 it is a fill
 D2D1_COLOR_F Accent(float a = 1.f) { return D2D1::ColorF(0.04f, 0.52f, 1.f, a); }
 
 void Txt(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, const std::wstring& s, IDWriteTextFormat* f, D2D1_RECT_F r, D2D1_COLOR_F c) {
@@ -296,9 +300,9 @@ void Arc(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float cx, float cy, f
     if (sk) sk->Release(); if (pg) pg->Release(); if (ss) ss->Release(); fac->Release();
 }
 
-// See-through black, like the stats: the wallpaper stays visible, but its colours no longer mix with those of the widget. A bright cut edge.
-// shortcut: no blur, the wallpaper behind it moves and a copy would stand still; use one once Windows draws a live blur here again.
-void Panel(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float H, float rad, float dark = 0.58f) {
+// Frosted glass: the wallpaper behind it goes soft, so the widget stands out without being dark. A veil in the colour opposite to the text keeps that readable.
+// sx, sy: where on the screen it lies. Without a soft picture (a video, another wallpaper program, the gallery) it is see-through black.
+void Panel(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float H, float rad, float sx, float sy) {
     D2D1_ROUNDED_RECT rr = { D2D1::RectF(0.5f, 0.5f, W - 0.5f, H - 0.5f), rad, rad };
     auto grad = [&](std::initializer_list<D2D1_GRADIENT_STOP> st, D2D1_POINT_2F q, auto draw) {
         ID2D1GradientStopCollection* gs = nullptr; ID2D1LinearGradientBrush* gb = nullptr; rt->CreateGradientStopCollection(st.begin(), (UINT32)st.size(), &gs);
@@ -306,9 +310,18 @@ void Panel(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float H, f
         if (gb) { draw(gb); gb->Release(); } if (gs) gs->Release();
     };
     auto White = [](float a) { return D2D1::ColorF(1, 1, 1, a); };
-    br->SetColor(D2D1::ColorF(0, 0, 0, dark)); rt->FillRoundedRectangle(rr, br);
-    grad({ { 0.f, White(0.07f) }, { 0.35f, White(0.02f) }, { 1.f, White(0.01f) } }, { 0, H }, [&](ID2D1Brush* b) { rt->FillRoundedRectangle(rr, b); });
-    grad({ { 0.f, White(0.40f) }, { 0.35f, White(0.16f) }, { 0.65f, White(0.14f) }, { 1.f, White(0.30f) } }, { W, H }, [&](ID2D1Brush* b) { rt->DrawRoundedRectangle(rr, b, 1.f); });
+    ID2D1BitmapBrush* bb = nullptr;
+    if (!g_forcePanel && !g_soft.px.empty()) {
+        constexpr int BW = wh::Backdrop::W, BH = wh::Backdrop::H;
+        if (!g_softBmp) rt->CreateBitmap(D2D1::SizeU(BW, BH), g_soft.px.data(), BW * 4, D2D1::BitmapProperties(D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_IGNORE)), &g_softBmp);
+        if (g_softBmp) rt->CreateBitmapBrush(g_softBmp, D2D1::BitmapBrushProperties(D2D1_EXTEND_MODE_CLAMP, D2D1_EXTEND_MODE_CLAMP, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR),
+            D2D1::BrushProperties(1.f, D2D1::Matrix3x2F::Scale((g_screen.right - g_screen.left) / (float)BW, (g_screen.bottom - g_screen.top) / (float)BH) * D2D1::Matrix3x2F::Translation(g_screen.left - sx, g_screen.top - sy)), &bb);
+    }
+    if (bb) { rt->FillRoundedRectangle(rr, bb); bb->Release(); br->SetColor(g_dark ? White(0.40f) : D2D1::ColorF(0.03f, 0.03f, 0.05f, 0.30f)); } else br->SetColor(D2D1::ColorF(0, 0, 0, 0.62f));
+    rt->FillRoundedRectangle(rr, br);
+    grad({ { 0.f, White(0.14f) }, { 0.4f, White(0.03f) }, { 1.f, White(0.02f) } }, { 0, H }, [&](ID2D1Brush* b) { rt->FillRoundedRectangle(rr, b); });
+    if (g_dark) { br->SetColor(D2D1::ColorF(0, 0, 0, 0.14f)); rt->DrawRoundedRectangle(rr, br, 1.f); }   // a white edge cannot be seen on white
+    else grad({ { 0.f, White(0.55f) }, { 0.35f, White(0.22f) }, { 0.65f, White(0.18f) }, { 1.f, White(0.42f) } }, { W, H }, [&](ID2D1Brush* b) { rt->DrawRoundedRectangle(rr, b, 1.f); });
 }
 
 // ---- widget drawing ----------------------------------------------------------------------------------------------------
@@ -333,7 +346,6 @@ void DrawClock(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float 
 void DrawAnalog(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float H) {
     float u = U(); SYSTEMTIME t; GetLocalTime(&t);
     float cx = W / 2, cy = H / 2, R = std::min(W, H) / 2 - 12.f * u;
-    { float r = R + 8.f * u; D2D1_MATRIX_3X2_F was; rt->GetTransform(&was); rt->SetTransform(D2D1::Matrix3x2F::Translation(cx - r, cy - r) * *D2D1::Matrix3x2F::ReinterpretBaseType(&was)); Panel(rt, br, 2 * r, 2 * r, r); rt->SetTransform(was); }
     ID2D1Factory* fac = nullptr; rt->GetFactory(&fac); ID2D1StrokeStyle* ss = nullptr;
     if (fac) fac->CreateStrokeStyle(D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND), nullptr, 0, &ss);
     for (int i = 0; i < 60; i++) {
@@ -829,7 +841,7 @@ void DrawClaude(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float
     auto pill = [&](D2D1_RECT_F r, const wchar_t* s, bool on) {
         D2D1_RECT_F q = { r.left * u, r.top * u, r.right * u, r.bottom * u };
         br->SetColor(on ? Ink(0.94f) : Ink(0.13f)); rt->FillRoundedRectangle({ q, 9.f * u, 9.f * u }, br);
-        Txt(rt, br, s, Fmt(12.5f * u, on ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_MEDIUM, 11), q, on ? D2D1::ColorF(0.1f, 0.1f, 0.11f, 1.f) : Ink(0.88f));
+        Txt(rt, br, s, Fmt(12.5f * u, on ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_MEDIUM, 11), q, on ? (g_dark ? D2D1::ColorF(1, 1, 1, 1) : D2D1::ColorF(0.1f, 0.1f, 0.11f, 1.f)) : Ink(0.88f));
     };
     pill(kTabR[0], L"Overview", g_ctab == 0); pill(kTabR[1], L"Models", g_ctab == 1);
     pill(kRngR[0], L"All", g_crange == 0); pill(kRngR[1], L"30d", g_crange == 1); pill(kRngR[2], L"7d", g_crange == 2);
@@ -927,8 +939,13 @@ void DrawStorage(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, floa
     }
 }
 
+void DrawPanel(int type, ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float H, float sx, float sy) {
+    if (type != T_ANALOG) { Panel(rt, br, W, H, 24.f * U(), sx, sy); return; }
+    const float r = std::min(W, H) / 2 - 4.f * U(), x = W / 2 - r, y = H / 2 - r; D2D1_MATRIX_3X2_F was; rt->GetTransform(&was);
+    rt->SetTransform(D2D1::Matrix3x2F::Translation(x, y) * *D2D1::Matrix3x2F::ReinterpretBaseType(&was)); Panel(rt, br, 2 * r, 2 * r, r, sx + x, sy + y); rt->SetTransform(was);
+}
+
 void DrawBody(int type, ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float H) {
-    if (type != T_ANALOG) Panel(rt, br, W, H, 24.f * U(), type == T_CLAUDE ? 0.72f : 0.58f);   // so many small colours need more rest behind them
     switch (type) {
         case T_CLOCK: DrawClock(rt, br, W, H); break;
         case T_ANALOG: DrawAnalog(rt, br, W, H); break;
@@ -959,16 +976,20 @@ void Draw(Widget& w) {
     if (br) {
         // Drawing a widget costs 3 to 10 ms, showing a picture of it a fraction: the wobble, dragging and the card on the activity map only move that picture.
         SYSTEMTIME t; GetLocalTime(&t); unsigned long long of = StampOf(w, t); if (w.type == T_CLAUDE) of /= 100000;   // without the day under the pointer
-        if (!w.kept || w.keptOf != of || w.stamp == ~0ull) {
+        if (g_soft.px.empty()) w.dark = false; else { const float l = g_soft.Light({ w.x, w.y, w.x + w.w, w.y + w.h }, g_screen); w.dark = l > (w.dark ? 0.52f : 0.62f); }
+        g_dark = w.dark; of = of * 4 + w.dark * 2 + w.dragging; const POINT at = w.dragging ? POINT{} : POINT{ w.x, w.y };   // in your hand the glass slides over the wallpaper, so there the picture is without it
+        if (!w.kept || w.keptOf != of || w.keptAt.x != at.x || w.keptAt.y != at.y || w.stamp == ~0ull) {
+            if (!w.dragging) DrawPanel(w.type, rt, br, W, H, (float)w.x, (float)w.y);
             DrawBody(w.type, rt, br, W, H); rt->Flush(); gfx::Release(w.kept);
             D2D1_BITMAP_PROPERTIES1 bp = D2D1::BitmapProperties1(D2D1_BITMAP_OPTIONS_NONE, D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 96.f, 96.f);
             if (SUCCEEDED(rt->CreateBitmap({ (UINT32)w.w, (UINT32)w.h }, nullptr, 0, &bp, &w.kept)) && FAILED(w.kept->CopyFromRenderTarget(nullptr, rt, nullptr))) gfx::Release(w.kept);
-            w.keptOf = of; w.stamp = StampOf(w, t); rt->Clear(D2D1::ColorF(0, 0.f));
+            w.keptOf = of; w.keptAt = at; w.stamp = StampOf(w, t); rt->Clear(D2D1::ColorF(0, 0.f));
         }
         if (g_edit && !w.dragging) {   // jiggle mode: a small wobble, like on a phone; the one in your hand hangs still
             float ang = std::sin(gfx::Ms() / 70.0 + w.phase) * 1.1f;
             rt->SetTransform(D2D1::Matrix3x2F::Scale(0.95f, 0.95f, D2D1::Point2F(W / 2, H / 2)) * D2D1::Matrix3x2F::Rotation(ang, D2D1::Point2F(W / 2, H / 2)));
         }
+        if (w.dragging || !w.kept) DrawPanel(w.type, rt, br, W, H, (float)w.x, (float)w.y);
         if (w.kept) rt->DrawBitmap(w.kept); else DrawBody(w.type, rt, br, W, H);
         if (w.type == T_CLAUDE && !g_edit) DrawClaudeTip(rt, br);
         if (g_edit) {   // delete badge
@@ -978,6 +999,32 @@ void Draw(Widget& w) {
         br->Release();
     }
     w.surf->End(0);   // never wait for the screen: the desktop, and with it the pointer, would wait too
+}
+
+// Whose wallpaper is on the desktop? Ours leaves a soft picture; of Windows' own we make one; of another program we know nothing.
+void LoadSoft() {
+    static const ULONGLONG start = gfx::Ms(); static std::wstring from; HWND prog = FindWindowW(L"Progman", nullptr), ours = prog ? FindWindowExW(prog, nullptr, L"whlite_wallpaper", nullptr) : nullptr; std::wstring path;
+    if ((ours && IsWindowVisible(ours)) || gfx::Ms() - start < 8000) path = wh::Backdrop::Path();   // at logon ours may still be on its way
+    else {
+        bool other = false;
+        EnumChildWindows(prog, [](HWND h, LPARAM p) -> BOOL { wchar_t c[64] = L""; GetClassNameW(h, c, 64); RECT r; GetWindowRect(h, &r); if (IsWindowVisible(h) && r.right - r.left > 700 && wcsncmp(c, L"whlite_", 7) && wcscmp(c, L"SHELLDLL_DefView") && wcscmp(c, L"SysListView32") && wcscmp(c, L"WorkerW")) *(bool*)p = true; return TRUE; }, (LPARAM)&other);
+        wchar_t b[MAX_PATH] = L""; if (!other) SystemParametersInfoW(SPI_GETDESKWALLPAPER, MAX_PATH, b, 0); path = b;
+    }
+    MONITORINFO mi = { sizeof(mi) }; GetMonitorInfoW(MonitorFromPoint({ 0, 0 }, MONITOR_DEFAULTTOPRIMARY), &mi);
+    const ULONGLONG of = path.empty() ? 0 : wh::Backdrop::Written(path); if (of == g_softOf && path == from && EqualRect(&g_screen, &mi.rcMonitor)) return;
+    g_softOf = of; from = path; g_screen = mi.rcMonitor; g_soft.px.clear(); gfx::Release(g_softBmp);
+    if (of && path == wh::Backdrop::Path()) g_soft.Load();
+    else if (of) {   // cut to the shape of the screen, as Windows does by default
+        const int w = 960, h = std::max(1, (int)(w * (g_screen.bottom - g_screen.top) / std::max(1L, g_screen.right - g_screen.left))); IWICBitmapDecoder* d = nullptr; IWICBitmapFrameDecode* f = nullptr; IWICBitmapScaler* sc = nullptr; UINT iw = 0, ih = 0;
+        if (SUCCEEDED(gfx::F().wic->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, &d)) && SUCCEEDED(d->GetFrame(0, &f)) && SUCCEEDED(f->GetSize(&iw, &ih)) && iw && ih && SUCCEEDED(gfx::F().wic->CreateBitmapScaler(&sc))) {
+            const double k = std::max((double)w / iw, (double)h / ih); const int sw = std::max(w, (int)std::lround(iw * k)), sh = std::max(h, (int)std::lround(ih * k));
+            if (SUCCEEDED(sc->Initialize(f, sw, sh, WICBitmapInterpolationModeFant))) if (IWICBitmap* b = gfx::WicPremultiplied(sc)) {
+                std::vector<unsigned> px((size_t)w * h); WICRect r = { (sw - w) / 2, (sh - h) / 2, w, h }; if (SUCCEEDED(b->CopyPixels(&r, w * 4, (UINT)px.size() * 4, (BYTE*)px.data()))) { g_soft.Rows(px.data(), w, h, 0, h); g_soft.Soften(); } b->Release();
+            }
+        }
+        gfx::Release(sc); gfx::Release(f); gfx::Release(d);
+    }
+    for (auto& w : g_w) w->stamp = ~0ull;
 }
 
 // ---- windows ---------------------------------------------------------------------------------------------------------------
@@ -1018,6 +1065,16 @@ bool Hits(const Widget& w, int x, int y, int gap) {
 
 bool Fits(const Widget& w, int x, int y, const MONITORINFO& mi) {
     return x >= mi.rcMonitor.left + 4 && y >= mi.rcMonitor.top + 4 && x + w.w <= mi.rcMonitor.right - 4 && y + w.h <= mi.rcMonitor.bottom - 4;
+}
+
+// Dragging: the other widgets are walls. w goes from where it is towards x, y, first sideways and then up or down, and stops against the first one in its way: so it slides along
+// them and never passes through, however fast the pointer went.
+void Slide(Widget& w, int x, int y) {
+    const int gap = (int)std::lround(8.f * g_dpi); const int x0 = w.x, y0 = w.y;
+    auto each = [&](auto f) { for (auto& o : g_w) if (o.get() != &w && o->placed && o->hwnd && !(x0 < o->x + o->w + gap && x0 + w.w + gap > o->x && y0 < o->y + o->h + gap && y0 + w.h + gap > o->y)) f(*o); };   // one it already lies on does not hold it
+    each([&](Widget& o) { if (y0 < o.y + o.h + gap && y0 + w.h + gap > o.y) { if (x0 < o.x) x = std::min(x, o.x - gap - w.w); else x = std::max(x, o.x + o.w + gap); } });
+    each([&](Widget& o) { if (x < o.x + o.w + gap && x + w.w + gap > o.x) { if (y0 < o.y) y = std::min(y, o.y - gap - w.h); else y = std::max(y, o.y + o.h + gap); } });
+    w.x = x; w.y = y;
 }
 
 // Moves w to the nearest free spot (flush against the widget it would overlap, or anywhere on the monitor as a last resort).
@@ -1285,7 +1342,7 @@ void Tick() {
     ULONGLONG now = gfx::Ms();
     if (now - lastSample > 1000) { lastSample = now; Sample(); MaybeScanUsage(now); }
     if (now - lastKeep > 2000) {   // Explorer restarted or something moved above us: put the widgets back
-        lastKeep = now;
+        lastKeep = now; LoadSoft();
         HWND prog = FindProg();
         if (prog) {
             bool lost = prog != g_prog;
@@ -1390,7 +1447,7 @@ void Paint(St& s, ID2D1DeviceContext* rt) {
         sc = std::min(sc, 0.62f);
         float tw = kDef[i].w * g_dpi * sc, th = kDef[i].h * g_dpi * sc, ox = c.left + (cw - tw) / 2, oy = c.top + 8.f * d + (ah - th) / 2;
         rt->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc) * D2D1::Matrix3x2F::Translation(ox, oy));
-        DrawBody(i, rt, br, kDef[i].w * g_dpi, kDef[i].h * g_dpi);
+        g_dark = false; DrawPanel(i, rt, br, kDef[i].w * g_dpi, kDef[i].h * g_dpi, 0, 0); DrawBody(i, rt, br, kDef[i].w * g_dpi, kDef[i].h * g_dpi);
         rt->SetTransform(D2D1::Matrix3x2F::Scale(0.94f + 0.06f * e, 0.94f + 0.06f * e, D2D1::Point2F(m + W / 2, m + H / 2)));
         br->SetColor(D2D1::ColorF(1, 1, 1, 0.8f * e)); if (small) rt->DrawText(kDef[i].name, (UINT32)wcslen(kDef[i].name), small, D2D1::RectF(c.left, c.bottom - 24.f * d, c.right, c.bottom - 4.f * d), br);
         float bx = c.right - 16.f * d, by = c.top + 16.f * d;   // status badge
@@ -1547,14 +1604,14 @@ LRESULT CALLBACK Proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
             } else if (w->dragging) {
                 POINT c; GetCursorPos(&c);
                 if (!g_grid.hwnd && (std::abs(c.x - w->press.x) > 3 || std::abs(c.y - w->press.y) > 3)) ShowGrid(*w);
-                w->x = c.x - w->grab.x; w->y = c.y - w->grab.y; Clamp(*w); Move(*w);   // follows the pointer; the grid and the other widgets have their say when it is let go
+                const int x0 = w->x, y0 = w->y; w->x = c.x - w->grab.x; w->y = c.y - w->grab.y; Clamp(*w); const int x = w->x, y = w->y; w->x = x0; w->y = y0; Slide(*w, x, y); Move(*w); if (!g_edit) Draw(*w);   // follows the pointer; the grid has its say when it is let go
                 g_editLast = gfx::Ms();
             }
             return 0;
         case WM_LBUTTONUP: case WM_CAPTURECHANGED: {
             bool click = w->pressed && !w->dragging && !w->longDone && m == WM_LBUTTONUP;
             KillTimer(h, 7);
-            if (w->dragging) { HideGrid(); Snap(*w); Clamp(*w); Resolve(*w); Move(*w); SavePos(*w); }
+            if (w->dragging) { HideGrid(); const int x = w->x, y = w->y; Snap(*w); Clamp(*w); if (Hits(*w, w->x, w->y, (int)std::lround(8.f * g_dpi))) { w->x = x; w->y = y; } Resolve(*w); Move(*w); SavePos(*w); w->stamp = ~0ull; }
             w->dragging = false;
             if (m == WM_LBUTTONUP && GetCapture() == h) ReleaseCapture();
             w->pressed = false;
@@ -1622,7 +1679,7 @@ bool Init() {
     LoadCfg();
     InitializeCriticalSection(&g_ucs); g_ucsInit = true;
     if (g_cfg.on[T_CLAUDE]) { LoadUsage(); g_useLoaded = true; MaybeScanUsage(gfx::Ms()); }   // the saved numbers are on screen with the first frame
-    Sample();
+    Sample(); LoadSoft();
     Sync();
     SetTimer(g_msg, kTick, 500, nullptr);
     g_hookThread = CreateThread(nullptr, 0, HookThread, nullptr, 0, &g_hookTid); if (g_hookThread) SetThreadPriority(g_hookThread, THREAD_PRIORITY_HIGHEST);
@@ -1637,7 +1694,7 @@ void Uninit() {
     HideGrid(); if (g_edit) { g_editPace.Stop(); KillTimer(g_msg, 2); }
     for (auto& w : g_w) DestroyW(*w);
     g_w.clear();
-    DropFonts();
+    DropFonts(); gfx::Release(g_softBmp);
 }
 
 }  // namespace

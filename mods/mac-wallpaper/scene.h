@@ -200,7 +200,7 @@ bool LoadCache(const std::wstring& pkg) {
     LARGE_INTEGER pos = {}, size = {};
     ok = ok && SetFilePointerEx(h, pos, &pos, FILE_CURRENT) && GetFileSizeEx(h, &size) && (unsigned long long)(size.QuadPart - pos.QuadPart) == (unsigned long long)g_W * g_H * 4;
     if (ok) {
-        const int rows = 64; std::vector<unsigned> band((size_t)g_W * rows);
+        wh::Backdrop soft; const int rows = 64; std::vector<unsigned> band((size_t)g_W * rows);
         for (int pass = 0; ok && pass < 2; pass++) {   // the flip chain has two buffers: the same picture goes into both
             LARGE_INTEGER at = pos; SetFilePointerEx(h, at, nullptr, FILE_BEGIN);
             ID3D11Texture2D* bb = nullptr;
@@ -208,11 +208,13 @@ bool LoadCache(const std::wstring& pkg) {
             for (int y = 0; ok && y < g_H; y += rows) {
                 int r = std::min(rows, g_H - y);
                 ok = io.Get(band.data(), (size_t)g_W * r * 4);
+                if (ok && !pass) soft.Rows(band.data(), g_W, g_H, y, r);
                 if (ok) { D3D11_BOX box = { 0, (UINT)y, 0, (UINT)g_W, (UINT)(y + r), 1 }; g_ctx->UpdateSubresource(bb, 0, &box, band.data(), g_W * 4, 0); }
             }
             bb->Release();
             if (ok && FAILED(g_sc->Present(0, 0))) ok = false;
         }
+        if (ok) { soft.Soften(); soft.Save(); }
     }
     CloseHandle(h);
     if (!ok) return false;

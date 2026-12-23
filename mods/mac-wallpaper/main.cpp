@@ -42,6 +42,7 @@
 // GPU (hardware decoding) or draws an image once, and puts the result on the desktop behind the icons. Wallpaper types that need Wallpaper
 // Engine's own scene/web engine are not played; their preview image is shown instead.
 #include "../../sdk/whlite_sdk.h"
+#include "../../sdk/backdrop.h"
 #include <d3d11.h>
 #include <d2d1.h>
 #include <dwrite_3.h>
@@ -325,6 +326,7 @@ void ShowWall(bool on) {
 
 // ---- image -------------------------------------------------------------------------------------------------------------------
 bool PresentPx(const unsigned* px) {   // a finished screen-sized picture into both buffers of the flip chain
+    { wh::Backdrop b; b.Rows(px, g_W, g_H, 0, g_H); b.Soften(); b.Save(); }   // for the glass of the widgets
     for (int i = 0; i < 2; i++) {
         ID3D11Texture2D* bb = nullptr;
         if (FAILED(g_sc->GetBuffer(0, IID_PPV_ARGS(&bb)))) return false;
@@ -569,6 +571,7 @@ void Apply(bool force) {
         if (DrawImage(s.path)) { g_drawn = true; ShowWall(true); Ready(a0); } else { ShowWall(false); g_failed = true; }
         return;
     }
+    DeleteFileW(wh::Backdrop::Path().c_str());   // shortcut: no soft picture of a video, the widgets are see-through black on it; copy a frame now and then when that is wanted
     OpenVideo(s);
 }
 
