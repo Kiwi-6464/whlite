@@ -35,6 +35,7 @@ class Pacer {
         unsigned g = ++m_gen;
         if (m_th) { WaitForSingleObject(m_th, 60); CloseHandle(m_th); m_th = nullptr; }
         m_th = CreateThread(nullptr, 0, Run, new Arg{ this, g }, 0, nullptr);
+        if (m_th) SetThreadPriority(m_th, THREAD_PRIORITY_HIGHEST);
         return true;
     }
     void Stop() { m_run = false; ++m_gen; }

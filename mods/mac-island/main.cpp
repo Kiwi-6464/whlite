@@ -231,8 +231,8 @@ float g_grow, g_growT, g_growV;         // 0 compact, 1 expanded
 float g_evW, g_evV;                     // extra width of the compact pill (px)
 bool g_ticking, g_slowTimer;
 int g_page;
-float g_pageAnim, g_pageV;
-int g_wheelAcc;
+float g_pageAnim, g_pageV;      // the pages lie in a ring: g_page is the one g_scroll (where the wheel wants to be) is at
+float g_scroll, g_scrollFrom; ULONGLONG g_wheelAt;
 bool g_dragVol, g_dragSeek;
 RECT g_gear, g_volRect, g_seekRect, g_muteRect, g_dot[kPages], g_btn[4];
 float g_cpu, g_ram, g_disk;
@@ -820,11 +820,11 @@ void Paint(ID2D1DeviceContext* rt) {
             float contentW = s.r - s.l;
             rt->PushAxisAlignedClip(D2D1::RectF(s.l + Px(4.f), s.t, s.r - Px(4.f), s.b), D2D1_ANTIALIAS_MODE_ALIASED);
             for (int pg = 0; pg < kPages; pg++) {
-                float off = (pg - g_pageAnim) * contentW;
+                float d = pg - g_pageAnim; d -= kPages * std::round(d / kPages); float off = d * contentW;
                 if (std::fabs(off) >= contentW) continue;
-                float pa = a * (1.f - std::min(1.f, std::fabs(pg - g_pageAnim)));
+                float pa = a * (1.f - std::min(1.f, std::fabs(d)));
                 float L = s.l + off, R = s.r + off;
-                bool cur = pg == (int)(g_pageAnim + 0.5f);
+                bool cur = std::fabs(d) < 0.5f;
                 if (pg == 0) DrawHome(rt, br, s, L, R, pa, cur, tm, t, sp, hasBat);
                 else {
                     Shape sc = s; sc.t += std::max(0.f, ((s.b - s.t) - Px(176.f)) / 2.f - Px(8.f));   // these pages are drawn for a 176 high island: centre them
@@ -852,6 +852,7 @@ void Paint(ID2D1DeviceContext* rt) {
 
 void Render() {
     if (!g_surf.W() || g_hidden) return;
+    if (g_pacer.Running()) wh::Awake();   // not for the clock and the music bars
     g_behind.Shown(g_win, g_peek > 0.01f);
     ID2D1DeviceContext* rt = g_surf.Begin();
     if (!rt) return;
@@ -900,6 +901,9 @@ bool AtTopEdge(const POINT& p) {
     return p.y <= g_mon.top + 2 && fabsf(p.x - cx) <= std::max(Px(220.f), Px((float)g_cfg.w) * 1.2f);
 }
 
+int PageAt(float x) { int i = (int)std::lround(x) % kPages; return i < 0 ? i + kPages : i; }
+void GoTo(float x) { g_scroll = g_scrollFrom = x; g_page = PageAt(x); }
+
 void Frame() {
     g_pacer.Ack();
     ULONGLONG now = gfx::Ms();
@@ -911,18 +915,21 @@ void Frame() {
     g_peekT = (g_cfg.always || event || onPill || AtTopEdge(p)) ? 1.f : 0.f;
     if (!onPill) g_clickOpen = false;
     g_growT = ((g_cfg.expand || g_clickOpen) && onPill) ? 1.f : 0.f;
-    if (g_growT == 0.f && g_grow < 0.05f) g_page = 0;   // closed: next time it opens on the home page
+    if (g_growT == 0.f && g_grow < 0.05f) { g_page = 0; g_scroll = g_scrollFrom = g_pageAnim = g_pageV = 0.f; }   // closed: next time it opens on the home page
+    if (g_scroll != g_scrollFrom && now - g_wheelAt > 140) {   // the wheel or touchpad came to rest: on to the page it was heading for
+        float d = g_scroll - g_scrollFrom; GoTo(g_scrollFrom + std::copysign(std::ceil(std::max(0.f, std::fabs(d) - 0.25f)), d));
+    }
     float wantEv = 0.f;
     if (event) wantEv = std::max(0.f, TextW(g_small, g_event) / g_dpi + (g_v.artWic ? 64.f : 44.f) - (float)g_cfg.w);
     else if (g_v.has && g_v.playing) wantEv = 76.f;
     Spring(g_evW, g_evV, wantEv, 18.f, dt);
     Spring(g_peek, g_peekV, g_peekT, g_peekT > g_peek ? 15.f : 10.f, dt);
     Spring(g_grow, g_growV, g_growT, 17.f, dt);
-    Spring(g_pageAnim, g_pageV, (float)g_page, 15.f, dt);
+    Spring(g_pageAnim, g_pageV, g_scroll, 28.f, dt);
     g_peek = std::clamp(g_peek, 0.f, 1.f); g_grow = std::clamp(g_grow, 0.f, 1.f);
     if (g_grow > 0.3f && (now - g_statTick) >= 1000) SampleStats();
     Render();
-    bool settled = g_peek == g_peekT && g_peekV == 0.f && g_grow == g_growT && g_growV == 0.f && g_evW == wantEv && g_evV == 0.f && g_pageAnim == (float)g_page && g_pageV == 0.f;
+    bool settled = g_peek == g_peekT && g_peekV == 0.f && g_grow == g_growT && g_growV == 0.f && g_evW == wantEv && g_evV == 0.f && g_scroll == g_scrollFrom && g_pageAnim == g_scroll && g_pageV == 0.f;
     if (!settled) { g_slowTimer = false; if (g_pacer.Start(g_win, kFrame)) KillTimer(g_win, kFrame); }
     else if (g_peek == 0.f) { g_pacer.Stop(); KillTimer(g_win, kFrame); g_ticking = false; timeEndPeriod(1); g_last = 0; }
     else {
@@ -996,10 +1003,6 @@ LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
                     if (!g_hidden) SetWindowPos(g_win, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
                 }
                 if (!g_hidden && (EventActive() || g_tick % 75 == 0)) Kick();   // clock: once every ~15 s is enough
-                if (g_tick % 150 == 0 && g_grow == 0.f) {   // every ~30 s while closed: hand unused memory back
-                    static auto trim = (BOOL(WINAPI*)(HANDLE, SIZE_T, SIZE_T))GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "SetProcessWorkingSetSize");
-                    if (trim) trim(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1);
-                }
             }
             return 0;
         case WM_MOUSEMOVE:
@@ -1011,9 +1014,8 @@ LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         case WM_MOUSELEAVE: g_tracking = false; Kick(); return 0;
         case WM_MOUSEWHEEL: case WM_MOUSEHWHEEL:
             if (g_grow > 0.5f) {
-                g_wheelAcc += GET_WHEEL_DELTA_WPARAM(w) * (m == WM_MOUSEHWHEEL ? -1 : 1);
-                while (g_wheelAcc >= 120) { g_wheelAcc -= 120; g_page = std::max(0, g_page - 1); }
-                while (g_wheelAcc <= -120) { g_wheelAcc += 120; g_page = std::min(kPages - 1, g_page + 1); }
+                g_wheelAt = gfx::Ms();   // the pages move along with every bit of the wheel or touchpad, round and round; at most 1.5 page ahead of what is seen
+                g_scroll = std::clamp(g_scroll - GET_WHEEL_DELTA_WPARAM(w) * (m == WM_MOUSEHWHEEL ? -1 : 1) / 120.f, g_pageAnim - 1.5f, g_pageAnim + 1.5f); g_page = PageAt(g_scroll);
                 Kick();
             } else if (g_cfg.scrollVol && m == WM_MOUSEWHEEL) { SetVolumeDelta(GET_WHEEL_DELTA_WPARAM(w) / 120); Kick(); }
             return 0;
@@ -1029,7 +1031,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             if (!g_cfg.expand && g_grow < 0.5f && g_peek > 0.5f) { g_clickOpen = true; Kick(); return 0; }   // hover-expand is off: a click opens it
             if (g_grow > 0.9f) {
                 if (PtInRect(&g_gear, p)) { wh::OpenSettingsWindow(); return 0; }
-                for (int i = 0; i < kPages; i++) if (PtInRect(&g_dot[i], p)) { g_page = i; Kick(); return 0; }
+                for (int i = 0; i < kPages; i++) if (PtInRect(&g_dot[i], p)) { float d = i - g_scroll; GoTo(std::round(g_scroll + d - kPages * std::round(d / kPages))); Kick(); return 0; }
                 if (g_page == 0) for (int i = 0; i < 8; i++) if (PtInRect(&g_tile[i], p)) { TileAction(i); return 0; }
                 if (g_page <= 1) for (int i = B_PREV; i <= B_NEXT; i++) if (PtInRect(&g_btn[i], p)) {
                     g_cmd = i; SetEvent(g_wake); if (i == B_PLAY) { g_v.playing = !g_v.playing; g_v.pos = MediaPos(); g_v.tick = gfx::Ms(); }
@@ -1056,7 +1058,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
 
 bool Init() {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    if (!F().Init()) return false;
+    wh::Smooth(); if (!F().Init()) return false;
     InitializeCriticalSection(&g_mcs);
     g_wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     LoadCfg();

@@ -1022,6 +1022,7 @@ void Draw(ID2D1DeviceContext* rt) {
 
 void Render() {
     if (!g_layer.W() || !g_winW) return;
+    if (g_inside || g_hide != g_hideTarget) wh::Awake();   // not for the facts on the tiles, every 2 s
     g_behind.Shown(g_win, g_hide < 0.995f);   // before it slides in
     if (auto* rt = g_layer.Begin()) { wh::g_back = &g_behind; wh::g_backX = wh::g_backY = 0; Draw(rt); wh::g_back = nullptr; g_layer.End(); }
     UpdateRegion();
@@ -1425,7 +1426,7 @@ void GameMode(bool on) {
     SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &pt, sizeof(pt));
     MEMORY_PRIORITY_INFORMATION mp = { on ? (ULONG)MEMORY_PRIORITY_VERY_LOW : (ULONG)MEMORY_PRIORITY_NORMAL };
     SetProcessInformation(GetCurrentProcess(), ProcessMemoryPriority, &mp, sizeof(mp));
-    SetPriorityClass(GetCurrentProcess(), on ? BELOW_NORMAL_PRIORITY_CLASS : NORMAL_PRIORITY_CLASS);
+    if (on) SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS); else wh::Smooth();
     if (on) {
         g_pacer.Stop();
         DropD2dIcons(); DropWicIcons();
@@ -1771,8 +1772,6 @@ LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
                 CheckFullscreen(); bool fs = g_fullscreenHidden;
                 if (!fs) {
                     ApplyTaskbar(false);
-                    static int idleTicks = 0;
-                    if (!g_moving && !g_inside && ++idleTicks % 10 == 0) { static auto f = (BOOL(WINAPI*)(HANDLE, SIZE_T, SIZE_T))GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "SetProcessWorkingSetSize"); if (f) f(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1); }
                     if (g_cfg.music && ReadMedia()) { { Glide glide; BuildTiles(); } Kick(); }
                     static int refreshTicks = 0;
                     if (++refreshTicks % 2 == 0 && Refresh(false)) { UpdateAppBar(); Kick(); }
@@ -1816,7 +1815,7 @@ void CALLBACK OnWinEvent(HWINEVENTHOOK, DWORD ev, HWND h, LONG obj, LONG child, 
 }
 
 bool Init() {
-    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED); wh::Smooth();
     if (!F().Init()) return false;
     LoadCfg();
 

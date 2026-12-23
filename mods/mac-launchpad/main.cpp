@@ -938,7 +938,7 @@ void Frame() {
         if (!edge) g_edgeT = 0; else if (!g_edgeT) g_edgeT = now; else if (now - g_edgeT > 500) { g_page += edge; g_edgeT = 0; }   // at the screen edge the next page comes
     }
     StepSlots(dt);
-    Render();
+    wh::Awake(); Render();
     bool settled = g_open == g_openT && g_openV == 0.f && g_pageAnim == (float)g_page && g_pageV == 0.f && !g_dragging && !g_animOff;
     if (settled) {
         g_ticking = false; timeEndPeriod(1); g_last = 0;
@@ -1350,7 +1350,7 @@ HANDLE g_toggleEvent, g_wait;
 void CALLBACK OnToggleEvent(PVOID, BOOLEAN) { PostMessageW(g_win, WM_TOGGLE, 0, 0); }
 
 bool Init() {
-    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED); wh::Smooth();
     if (!F().Init()) return false;
     InitializeCriticalSection(&g_icCs); InitializeCriticalSection(&g_hitCs);
     g_icEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);

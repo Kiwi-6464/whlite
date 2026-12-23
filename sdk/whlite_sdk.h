@@ -162,6 +162,23 @@ inline void SetWsCap(unsigned mb) {
     if (cap) cap(GetCurrentProcess(), 1u << 20, (SIZE_T)mb << 20, 0x4 /* QUOTA_LIMITS_HARDWS_MAX_ENABLE */);
 }
 
+// While a tool moves on screen it keeps the memory it uses: against the ceiling every picture had to fetch some thousand pages back, which made
+// the Dock stand still for up to half a second on a busy computer. Call it for every picture; RunTool() lowers the ceiling again after 20 s of rest.
+inline ULONGLONG g_awakeAt = 0; inline bool g_capped = true;
+inline void Awake() {
+    g_awakeAt = GetTickCount64(); if (!g_capped) return;
+    static auto cap = (BOOL(WINAPI*)(HANDLE, SIZE_T, SIZE_T, DWORD))GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "SetProcessWorkingSetSizeEx");
+    g_capped = false; if (cap) cap(GetCurrentProcess(), 1u << 20, (SIZE_T)200 << 20, 0x8 /* QUOTA_LIMITS_HARDWS_MAX_DISABLE */);
+}
+
+// For what follows the pointer: goes before programs that keep every core busy, and never to the slow cores or a coarse clock as Windows does with
+// programs that are not in front. Costs nothing at rest: such a tool sleeps. Programs started from here keep the normal priority.
+inline void Smooth() {
+    PROCESS_POWER_THROTTLING_STATE pt = { PROCESS_POWER_THROTTLING_CURRENT_VERSION, PROCESS_POWER_THROTTLING_EXECUTION_SPEED | 0x4 /* IGNORE_TIMER_RESOLUTION */, 0 };
+    SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &pt, sizeof(pt));
+    SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS); SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+}
+
 // Runs the tool: single instance, stops when whlite asks (event) or when the whlite tray process is gone.
 inline int RunTool(const wchar_t* id, const ToolCallbacks& cb) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -192,8 +209,8 @@ inline int RunTool(const wchar_t* id, const ToolCallbacks& cb) {
     bool quit = false;
     ULONGLONG lastTrim = GetTickCount64(), lastCheck = lastTrim; bool again = false;
     while (!quit) {
-        if (GetTickCount64() - lastTrim > 30000) {   // hand untouched pages back every 30 s: what the tool really holds stays small
-            lastTrim = GetTickCount64();
+        if (GetTickCount64() - lastTrim > 30000 && GetTickCount64() - g_awakeAt > 20000) {   // hand untouched pages back every 30 s, never while it moves: what the tool really holds stays small
+            lastTrim = GetTickCount64(); if (!g_capped) { g_capped = true; SetWsCap(22); }
             static auto trim = (BOOL(WINAPI*)(HANDLE, SIZE_T, SIZE_T))GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "SetProcessWorkingSetSize");
             if (trim) trim(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1);
         }
