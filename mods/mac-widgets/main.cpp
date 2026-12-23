@@ -296,9 +296,9 @@ void Arc(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float cx, float cy, f
     if (sk) sk->Release(); if (pg) pg->Release(); if (ss) ss->Release(); fac->Release();
 }
 
-// Clear glass: you look straight through it, with light from above and a bright cut edge. The text has a soft shadow to read on any wallpaper.
+// See-through black, like the stats: the wallpaper stays visible, but its colours no longer mix with those of the widget. A bright cut edge.
 // shortcut: no blur, the wallpaper behind it moves and a copy would stand still; use one once Windows draws a live blur here again.
-void Panel(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float H, float rad) {
+void Panel(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float H, float rad, float dark = 0.58f) {
     D2D1_ROUNDED_RECT rr = { D2D1::RectF(0.5f, 0.5f, W - 0.5f, H - 0.5f), rad, rad };
     auto grad = [&](std::initializer_list<D2D1_GRADIENT_STOP> st, D2D1_POINT_2F q, auto draw) {
         ID2D1GradientStopCollection* gs = nullptr; ID2D1LinearGradientBrush* gb = nullptr; rt->CreateGradientStopCollection(st.begin(), (UINT32)st.size(), &gs);
@@ -306,9 +306,9 @@ void Panel(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float H, f
         if (gb) { draw(gb); gb->Release(); } if (gs) gs->Release();
     };
     auto White = [](float a) { return D2D1::ColorF(1, 1, 1, a); };
-    br->SetColor(D2D1::ColorF(0.05f, 0.06f, 0.09f, 0.20f)); rt->FillRoundedRectangle(rr, br);
-    grad({ { 0.f, White(0.13f) }, { 0.35f, White(0.04f) }, { 1.f, White(0.02f) } }, { 0, H }, [&](ID2D1Brush* b) { rt->FillRoundedRectangle(rr, b); });
-    grad({ { 0.f, White(0.55f) }, { 0.35f, White(0.22f) }, { 0.65f, White(0.18f) }, { 1.f, White(0.42f) } }, { W, H }, [&](ID2D1Brush* b) { rt->DrawRoundedRectangle(rr, b, 1.f); });
+    br->SetColor(D2D1::ColorF(0, 0, 0, dark)); rt->FillRoundedRectangle(rr, br);
+    grad({ { 0.f, White(0.07f) }, { 0.35f, White(0.02f) }, { 1.f, White(0.01f) } }, { 0, H }, [&](ID2D1Brush* b) { rt->FillRoundedRectangle(rr, b); });
+    grad({ { 0.f, White(0.40f) }, { 0.35f, White(0.16f) }, { 0.65f, White(0.14f) }, { 1.f, White(0.30f) } }, { W, H }, [&](ID2D1Brush* b) { rt->DrawRoundedRectangle(rr, b, 1.f); });
 }
 
 // ---- widget drawing ----------------------------------------------------------------------------------------------------
@@ -928,7 +928,7 @@ void DrawStorage(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, floa
 }
 
 void DrawBody(int type, ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float H) {
-    if (type != T_ANALOG) Panel(rt, br, W, H, 24.f * U());
+    if (type != T_ANALOG) Panel(rt, br, W, H, 24.f * U(), type == T_CLAUDE ? 0.72f : 0.58f);   // so many small colours need more rest behind them
     switch (type) {
         case T_CLOCK: DrawClock(rt, br, W, H); break;
         case T_ANALOG: DrawAnalog(rt, br, W, H); break;
@@ -957,21 +957,20 @@ void Draw(Widget& w) {
     float W = (float)w.w, H = (float)w.h, u = U();
     ID2D1SolidColorBrush* br = nullptr; rt->CreateSolidColorBrush(D2D1::ColorF(0, 0, 0, 0), &br);
     if (br) {
-        if (g_edit) {   // jiggle mode: a small wobble, like on a phone
+        // Drawing a widget costs 3 to 10 ms, showing a picture of it a fraction: the wobble, dragging and the card on the activity map only move that picture.
+        SYSTEMTIME t; GetLocalTime(&t); unsigned long long of = StampOf(w, t); if (w.type == T_CLAUDE) of /= 100000;   // without the day under the pointer
+        if (!w.kept || w.keptOf != of || w.stamp == ~0ull) {
+            DrawBody(w.type, rt, br, W, H); rt->Flush(); gfx::Release(w.kept);
+            D2D1_BITMAP_PROPERTIES1 bp = D2D1::BitmapProperties1(D2D1_BITMAP_OPTIONS_NONE, D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 96.f, 96.f);
+            if (SUCCEEDED(rt->CreateBitmap({ (UINT32)w.w, (UINT32)w.h }, nullptr, 0, &bp, &w.kept)) && FAILED(w.kept->CopyFromRenderTarget(nullptr, rt, nullptr))) gfx::Release(w.kept);
+            w.keptOf = of; w.stamp = StampOf(w, t); rt->Clear(D2D1::ColorF(0, 0.f));
+        }
+        if (g_edit && !w.dragging) {   // jiggle mode: a small wobble, like on a phone; the one in your hand hangs still
             float ang = std::sin(gfx::Ms() / 70.0 + w.phase) * 1.1f;
             rt->SetTransform(D2D1::Matrix3x2F::Scale(0.95f, 0.95f, D2D1::Point2F(W / 2, H / 2)) * D2D1::Matrix3x2F::Rotation(ang, D2D1::Point2F(W / 2, H / 2)));
         }
-        if (w.type == T_CLAUDE && !g_edit) {   // the pointer moves over 180 days: only the card is new, the rest is a picture
-            SYSTEMTIME t; GetLocalTime(&t); const unsigned long long of = StampOf(w, t) / 100000 * 8 + (unsigned long long)g_cfg.size[w.type];
-            if (w.kept && w.keptOf == of) rt->DrawBitmap(w.kept);
-            else {
-                DrawBody(w.type, rt, br, W, H); gfx::Release(w.kept); rt->Flush();
-                D2D1_BITMAP_PROPERTIES1 bp = D2D1::BitmapProperties1(D2D1_BITMAP_OPTIONS_NONE, D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 96.f, 96.f);
-                if (SUCCEEDED(rt->CreateBitmap({ (UINT32)w.w, (UINT32)w.h }, nullptr, 0, &bp, &w.kept)) && FAILED(w.kept->CopyFromRenderTarget(nullptr, rt, nullptr))) gfx::Release(w.kept);
-                w.keptOf = of;
-            }
-            DrawClaudeTip(rt, br);
-        } else DrawBody(w.type, rt, br, W, H);
+        if (w.kept) rt->DrawBitmap(w.kept); else DrawBody(w.type, rt, br, W, H);
+        if (w.type == T_CLAUDE && !g_edit) DrawClaudeTip(rt, br);
         if (g_edit) {   // delete badge
             br->SetColor(D2D1::ColorF(0.95f, 0.27f, 0.25f, 1.f)); rt->FillEllipse({ { 14.f * u, 14.f * u }, 11.f * u, 11.f * u }, br);
             br->SetColor(D2D1::ColorF(1, 1, 1, 1)); rt->FillRoundedRectangle({ D2D1::RectF(8.f * u, 12.5f * u, 20.f * u, 15.5f * u), 1.5f * u, 1.5f * u }, br);
@@ -1305,7 +1304,7 @@ void Tick() {
     for (auto& w : g_w) {
         if (!w->surf || w->dragging) continue;
         unsigned long long s = StampOf(*w, t);
-        if (s != w->stamp) { w->stamp = s; Draw(*w); }
+        if (s != w->stamp) { Draw(*w); w->stamp = s; }
     }
 }
 
@@ -1538,7 +1537,7 @@ LRESULT CALLBACK Proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_MOUSELEAVE: g_tracked = nullptr; if (w->type == T_CLAUDE && ClaudeHover(*w, true)) Draw(*w); return 0;
         case WM_MOUSEMOVE:
-            if (w->type == T_CLAUDE) {
+            if (w->type == T_CLAUDE && !w->dragging && !g_edit) {
                 if (g_tracked != h) { TRACKMOUSEEVENT te = { sizeof(te), TME_LEAVE, h, 0 }; TrackMouseEvent(&te); g_tracked = h; }
                 if (ClaudeHover(*w, false)) Draw(*w);   // at once: the 0.5 s tick would make the tooltip lag
             }
@@ -1548,14 +1547,14 @@ LRESULT CALLBACK Proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
             } else if (w->dragging) {
                 POINT c; GetCursorPos(&c);
                 if (!g_grid.hwnd && (std::abs(c.x - w->press.x) > 3 || std::abs(c.y - w->press.y) > 3)) ShowGrid(*w);
-                w->x = c.x - w->grab.x; w->y = c.y - w->grab.y; Snap(*w); Clamp(*w); Resolve(*w); Move(*w);
+                w->x = c.x - w->grab.x; w->y = c.y - w->grab.y; Clamp(*w); Move(*w);   // follows the pointer; the grid and the other widgets have their say when it is let go
                 g_editLast = gfx::Ms();
             }
             return 0;
         case WM_LBUTTONUP: case WM_CAPTURECHANGED: {
             bool click = w->pressed && !w->dragging && !w->longDone && m == WM_LBUTTONUP;
             KillTimer(h, 7);
-            if (w->dragging) { HideGrid(); SavePos(*w); }
+            if (w->dragging) { HideGrid(); Snap(*w); Clamp(*w); Resolve(*w); Move(*w); SavePos(*w); }
             w->dragging = false;
             if (m == WM_LBUTTONUP && GetCapture() == h) ReleaseCapture();
             w->pressed = false;
