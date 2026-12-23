@@ -401,7 +401,7 @@ void Draw() {
         br->SetColor(D2D1::ColorF(0, 0, 0, 1 - g_cfg.clear / 100.f)); rt->FillRoundedRectangle({ box, 14.f * s, 14.f * s }, br);
         br->SetColor(D2D1::ColorF(0.55f, 0.57f, 0.62f, 0.55f)); rt->DrawRoundedRectangle({ D2D1::RectF(box.left + 0.5f, box.top + 0.5f, box.right - 0.5f, box.bottom - 0.5f), 14.f * s, 14.f * s }, br, 1.f);   // a grey that shows on black and on white
         rt->SetTransform(D2D1::Matrix3x2F::Translation(m, m));
-        const D2D1_COLOR_F well = D2D1::ColorF(0.25f, 0.26f, 0.29f, 0.72f);   // what bars and graphs lie in
+        const D2D1_COLOR_F well = D2D1::ColorF(0.30f, 0.31f, 0.34f);   // what bars and graphs lie in: solid, so all of them are equally dark whatever lies behind the window
         auto text = [&](const std::wstring& t, IDWriteTextFormat* f, float x0, float x1, float y, D2D1_COLOR_F c) {
             { br->SetColor(D2D1::ColorF(0, 0, 0, 0.35f)); rt->DrawText(t.c_str(), (UINT32)t.size(), f, D2D1::RectF(x0, y + s, x1, y + rowH + s), br); }   // a soft shadow below the letters
             br->SetColor(c); rt->DrawText(t.c_str(), (UINT32)t.size(), f, D2D1::RectF(x0, y, x1, y + rowH), br);
@@ -428,7 +428,7 @@ void Draw() {
             }
             if (&r == &rows.front() && g_cfg.cores && !st.core.empty() && g_cfg.cpu) {
                 float n = (float)st.core.size(), gap = 2.f * s, cwid = (W - 2 * pad - gap * (n - 1)) / n, ch = 20.f * s;
-                                for (int c = 0; c < (int)n; c++) {
+                for (int c = 0; c < (int)n; c++) {
                     float x = pad + c * (cwid + gap), fill = std::clamp(st.core[c] / 100.f, 0.f, 1.f) * ch;
                     br->SetColor(well); rt->FillRectangle(D2D1::RectF(x, y + 2.f * s, x + cwid, y + 2.f * s + ch), br);
                     br->SetColor(D2D1::ColorF(0.36f, 0.68f, 1.f)); rt->FillRectangle(D2D1::RectF(x, y + 2.f * s + ch - fill, x + cwid, y + 2.f * s + ch), br);
