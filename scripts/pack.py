@@ -29,7 +29,7 @@ dd = os.path.join(root, "ui", "defaults")
 for n in sorted(os.listdir(dd)) if os.path.isdir(dd) else []:
     files.append(("settings\\" + n, open(os.path.join(dd, n), "rb").read()))
 files.append(("mods.default.cfg", open(os.path.join(root, "mods", "mods.default.cfg"), "rb").read()))
-for n in ("index.html", "schema.json", "logo.png"):
+for n in ("index.html", "schema.json", "lang.tsv", "logo.png"):
     files.append(("ui\\" + n, open(os.path.join(root, "ui", n), "rb").read()))
 blob = struct.pack("<I", len(files))
 for name, data in files:

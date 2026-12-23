@@ -3,6 +3,7 @@ import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'
 const root = path.resolve(import.meta.dirname, '..'), files = {}, applied = []; let delay = 0;
 for (const f of fs.readdirSync(root + '/ui/defaults')) files['settings/' + f] = fs.readFileSync(root + '/ui/defaults/' + f, 'utf8');
 files['settings/mac-island.txt'] = files['settings/mac-island.txt'].replace(/^Pill.Size.*\n/m, '');   // an older file without this setting
+files['settings/general.txt'] = 'Language\ts\tnl\n';
 files['mods.cfg'] = Object.keys(files).map(f => f.slice(9, -4)).map(i => `${i}\t${i}.exe\t@tool\t\t0`).join('\n') + '\n';
 const test = `<script type="module">
 const wait = ms => new Promise(r => setTimeout(r, ms)), out = [], check = (c, n) => out.push((c ? 'ok   ' : 'FAIL ') + n);
@@ -34,6 +35,13 @@ try {
   open('Wallpaper'); check(![...document.querySelectorAll('.fold .t')].some(x => /bestand/i.test(x.textContent)), 'the defaults never touch the chosen wallpaper');
   open('Widgets'); const chip = n => $$('.chip').find(c => c.textContent === n); check(!/Tekst van de notitie/.test(document.querySelector("#main").textContent), 'no question about a widget that is off'); chip('Notitie').click(); check(/Tekst van de notitie/.test(document.querySelector('#main').textContent), 'it appears with the widget');
   $$('.head .sw input')[0].click(); check(await until(async () => /^mac-widgets.*\\t1$/m.test(await (await fetch('/t/get?n=mods.cfg')).text())), 'switching a part off is saved');
+  open('Overzicht'); await until(() => $$('.wp').length); check($$('.wp').length === 10, 'the overview shows the ten wallpapers used last');
+  $$('.wp')[7].click(); check(await until(async () => /we.7.project/.test(await (await fetch('/t/get?n=settings/mac-wallpaper.txt')).text())), 'a click on a wallpaper sets it'); check($$('.wp')[0].title === 'Wp 7', 'and it moves to the front');
+  $$('.exp')[0].click(); check($$('.wp').length === 14, 'and all of them can be folded out'); check($$('.pop .row').length === 6, 'six popular settings'); await until(idle);
+  open('Systeem'); const lang = $$('select')[0]; lang.value = 'en'; lang.dispatchEvent(new Event('change')); check(await until(() => document.querySelector('h1').textContent === 'System'), 'the language changes at once'); check(/Language\\ts\\ten/.test(await (await fetch('/t/get?n=settings/general.txt')).text()), 'and is kept');
+  const dutch = /(^|[^a-z])(het|een|van|niet|met|voor|uit|zelf|tonen|je|zijn|instellingen)([^a-z]|$)/i, bad = [];
+  for (let i = 0; i < $$('.nav').length; i++) { $$('.nav')[i].click(); await wait(30); const sw = $$('label.row').find(r => /default settings/.test(r.textContent)); if (sw && sw.querySelector('input').checked) sw.querySelector('input').click(); for (const x of $$('#main *')) for (const n of x.childNodes) if (n.nodeType === 3 && dutch.test(n.data)) bad.push(n.data); }
+  check(!bad.length, 'nothing stays Dutch in English ' + bad.slice(0, 8).join(' / '));
 } catch (e) { out.push('FAIL ' + e.stack); }
 fetch('/t/done', { method: 'POST', body: out.join('\\n') });
 </script>`;
@@ -41,6 +49,7 @@ const srv = http.createServer(async (q, a) => {
   const u = new URL(q.url, 'http://x'), g = k => u.searchParams.get(k); if (process.env.LOG) console.log(q.method, q.url); let body = ''; for await (const c of q) body += c; const send = (t, ty = 'text/plain') => { a.writeHead(200, { 'content-type': ty + '; charset=utf-8' }); a.end(t); };
   if (u.pathname === '/') return send(fs.readFileSync(root + '/ui/index.html', 'utf8').replace('</body>', () => test + '</body>'), 'text/html');
   if (u.pathname === '/schema.json') return send(fs.readFileSync(root + '/ui/schema.json', 'utf8'), 'application/json');
+  if (u.pathname === '/lang.tsv') return send(fs.readFileSync(root + '/ui/lang.tsv', 'utf8')); if (u.pathname === '/api/wallpapers') return send(Array.from({ length: 14 }, (_, i) => `${i}\tWp ${i}\tvideo\tC:/we/${i}/project.json`).join('\n'));
   if (u.pathname === '/api/file') { if (q.method === 'PUT') { await new Promise(r => setTimeout(r, delay)); files[g('name')] = body; return send('ok'); } const now = files[g('name')] || ''; await new Promise(r => setTimeout(r, delay)); return send(now); }
   if (u.pathname === '/api/status') return send('autostart=1\n'); if (u.pathname === '/api/action') { applied.push(g('name')); return send('ok'); }
   if (u.pathname === '/t/get') return send(files[g('n')]); if (u.pathname === '/t/slow') { delay = +g('ms'); return send('ok'); }

@@ -598,7 +598,7 @@ static void ScanAndInject() {
             for (int i = 0; i < g_injectTimesN; i++) if (tick - g_injectTimes[i] < 90000) recent++;
             if (recent >= 4) {
                 g_paused = true;
-                MessageBoxW(nullptr, L"explorer.exe is meerdere keren achter elkaar herstart na injectie.\nInjectie is gepauzeerd; start whlite opnieuw om door te gaan.",
+                MessageBoxW(nullptr, L"explorer.exe restarted several times in a row after injection.\nInjection is paused; start whlite again to continue.",
                             L"whlite", MB_OK | MB_ICONWARNING | MB_SYSTEMMODAL);
                 break;
             }
@@ -818,7 +818,7 @@ static bool AutostartOn() {
 // settings files; all logic lives in ui\index.html.
 // ---------------------------------------------------------------------------
 enum { WM_TRAY = WM_APP + 1, WM_ACT, ID_TIMER = 1, ID_SETTINGS = 99, ID_RESTART = 100, ID_DEBUG, ID_FOLDER, ID_AUTOSTART, ID_EXIT };
-enum { ACT_APPLY = 1, ACT_RESTART_SHELL, ACT_AUTOSTART_ON, ACT_AUTOSTART_OFF, ACT_QUIT };
+enum { ACT_APPLY = 1, ACT_RESTART_SHELL, ACT_AUTOSTART_ON, ACT_AUTOSTART_OFF, ACT_QUIT, ACT_LANGUAGE };
 
 static SOCKET g_srv = INVALID_SOCKET;
 static char g_tok[40];
@@ -1035,9 +1035,9 @@ static void HandleConn(SOCKET c) {
     if (!authed) { ReplyText(c, 403, "forbidden"); free(b); return; }
 
     char name[200];
-    if (strcmp(target, "/") == 0 || strcmp(target, "/index.html") == 0 || strcmp(target, "/schema.json") == 0) {
+    if (strcmp(target, "/") == 0 || strcmp(target, "/index.html") == 0 || strcmp(target, "/schema.json") == 0 || strcmp(target, "/lang.tsv") == 0) {
         WCHAR p[MAX_PATH];
-        swprintf(p, MAX_PATH, L"%s\\ui\\%s", g_root, strcmp(target, "/schema.json") == 0 ? L"schema.json" : L"index.html");
+        swprintf(p, MAX_PATH, L"%s\\ui\\%s", g_root, strcmp(target, "/schema.json") == 0 ? L"schema.json" : strcmp(target, "/lang.tsv") == 0 ? L"lang.tsv" : L"index.html");
         char* d; size_t dl;
         if (ReadAll(p, &d, &dl)) { Reply(c, 200, strcmp(target, "/schema.json") == 0 ? "application/json; charset=utf-8" : "text/html; charset=utf-8", d, dl); free(d); }
         else ReplyText(c, 404, "missing ui files");
@@ -1088,7 +1088,7 @@ static void HandleConn(SOCKET c) {
     } else if (strcmp(target, "/api/action") == 0 && strcmp(method, "POST") == 0 && QueryParam(query, "name", name, sizeof(name))) {
         int act = strcmp(name, "apply") == 0 ? ACT_APPLY : strcmp(name, "restart-shell") == 0 ? ACT_RESTART_SHELL :
                   strcmp(name, "autostart-on") == 0 ? ACT_AUTOSTART_ON : strcmp(name, "autostart-off") == 0 ? ACT_AUTOSTART_OFF :
-                  strcmp(name, "quit") == 0 ? ACT_QUIT : 0;
+                  strcmp(name, "quit") == 0 ? ACT_QUIT : strcmp(name, "language") == 0 ? ACT_LANGUAGE : 0;
         if (act) { PostMessageW(g_hwnd, WM_ACT, act, 0); ReplyText(c, 200, "ok"); } else ReplyText(c, 404, "unknown action");
     } else ReplyText(c, 404, "not found");
     free(b);
@@ -1304,6 +1304,7 @@ static LRESULT CALLBACK TrayProc(HWND h, UINT m, WPARAM w, LPARAM l) {
                     ApplyTools();
                     EnsureTools();      // at once, not at the next timer tick
                     break;
+                case ACT_LANGUAGE: wh::Lang() = wh::Words(); StopAllTools(); EnsureTools(); break;   // the parts read their texts when they start
                 case ACT_RESTART_SHELL: RestartExplorer(); break;
                 case ACT_AUTOSTART_ON: SetAutostart(true); break;
                 case ACT_AUTOSTART_OFF: SetAutostart(false); break;

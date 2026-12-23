@@ -3,7 +3,7 @@
 <h1 align="center">whlite</h1>
 
 <p align="center">
-  A macOS-style desktop for Windows 11, made of clear glass.<br>
+  A macOS-style desktop for Windows 11, made of calm glass.<br>
   <b>Written in C++, drawn with Direct2D, light on memory.</b>
 </p>
 
@@ -33,9 +33,10 @@ Click a tile and it folds out above the Dock.
 
 ## Dynamic Island
 
-Your music, the calendar and shortcuts at the top of the screen. Works with Spotify and your browser.
+Your music, the calendar, shortcuts and system figures at the top of the screen, in pitch black. Works with Spotify and your browser.
 
-<p align="center"><img src="docs/island.png" width="760" alt="Dynamic Island with music and shortcuts"></p>
+<p align="center"><img src="docs/island.png" width="600" alt="Dynamic Island with music and shortcuts"></p>
+<p align="center"><img src="docs/island-stats.png" width="600" alt="Dynamic Island with processor, temperature, memory and disk"></p>
 
 ## Widgets
 
@@ -43,16 +44,22 @@ Clocks, a calendar, a focus timer, notes, storage and more, right on your deskto
 
 <p align="center"><img src="docs/widgets.png" alt="Desktop widgets"></p>
 
+## Settings
+
+What you change most is on the first page. Wallpapers come straight from your own Wallpaper Engine library.
+
+<p align="center"><img src="docs/settings.png" width="760" alt="The settings, black with blue"></p>
+
 ## Also included
 
 | Part | What it does |
 | --- | --- |
 | **Launchpad** | All your apps in one grid, on a tap of the Windows key |
 | **Wallpaper** | Plays video and image wallpapers, and pauses when a window covers the screen |
-| **Statistics** | CPU, GPU, memory and frame rate on top of your game |
+| **Statistics** | CPU, GPU, memory and frame rate on top of your game, as see-through as you like |
 | **Window borders** | Removes the line around windows |
 
-You switch every part on or off separately. The interface is in Dutch.
+You switch every part on or off separately. whlite speaks English, German, French, Spanish and Dutch, or follows the language of Windows. A language is one column in [`ui/lang.tsv`](ui/lang.tsv).
 
 ## Status
 

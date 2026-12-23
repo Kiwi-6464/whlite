@@ -131,8 +131,8 @@ void DrawFly(ID2D1DeviceContext* rt) {
                 bar(L, 86, R, g_info.batt / 100.f, c);
                 float y = 100; auto row = [&](const wchar_t* n, const std::wstring& v) { Text(rt, b, n, R4(L, y, R, 26), 12.5f, false, muted); Text(rt, b, v, R4(L, y, R, 26), 12.5f, true, ink, T); y += 27; };
                 if (!g_info.ac && g_info.battLeft != (DWORD)-1) { swprintf(s, 160, wh::Tr(L"%lu u %02lu min"), g_info.battLeft / 3600, g_info.battLeft / 60 % 60); row(wh::Tr(L"Nog te gebruiken"), s); } else row(wh::Tr(L"Nog te gebruiken"), g_info.ac ? wh::Tr(L"aan de lader") : wh::Tr(L"wordt berekend"));
-                LONG rate = (LONG)bs.Rate; if (ok && rate && bs.Rate != 0x80000000) swprintf(s, 160, L"%.1f W", std::abs(rate) / 1000.0); else wcscpy(s, L"\u2013"); row(g_info.ac ? wh::Tr(L"Laadt met") : L"Verbruik nu", s);
-                if (ok && bs.MaxCapacity) { swprintf(s, 160, wh::Tr(L"%.0f van %.0f Wh"), bs.RemainingCapacity / 1000.0, bs.MaxCapacity / 1000.0); row(L"Lading", s); }
+                LONG rate = (LONG)bs.Rate; if (ok && rate && bs.Rate != 0x80000000) swprintf(s, 160, L"%.1f W", std::abs(rate) / 1000.0); else wcscpy(s, L"\u2013"); row(g_info.ac ? wh::Tr(L"Laadt met") : wh::Tr(L"Verbruik nu"), s);
+                if (ok && bs.MaxCapacity) { swprintf(s, 160, wh::Tr(L"%.0f van %.0f Wh"), bs.RemainingCapacity / 1000.0, bs.MaxCapacity / 1000.0); row(wh::Tr(L"Lading"), s); }
                 more(wh::Tr(L"Energie-instellingen"));
                 break;
             }

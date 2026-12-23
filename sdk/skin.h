@@ -1,4 +1,4 @@
-// What everything of whlite is made of: the Dock, the Dynamic Island, menus, quick settings and the Dock's fold-outs. There is one look: calm glass, that shows the colours behind it but no letters.
+// What everything of whlite is made of: the Dock, the Dynamic Island, menus, quick settings and the Dock's fold-outs. There is one look: calm glass, that shows the colours behind it but no letters. Only the Island is pitch black.
 #pragma once
 #include "glass.h"
 
@@ -23,8 +23,7 @@ inline void SkinBody(ID2D1DeviceContext* rt, D2D1_RECT_F r, float rad, float dpi
     GlassLook k; k.gleam = 0.30f;
     if (part == PART_PANEL) { k.blur = 22; k.edge = 8; k.bend = 6; k.shade = 0.30f; k.hold = 0.46f; k.tint = { 0.02f, 0.02f, 0.03f, 0.28f }; }   // lines of text lie on it
     if (part == PART_DOCK) { k.blur = 20; k.edge = 8; k.bend = 6; k.shade = 0.22f; k.spread = 14; }   // its window is cut off close around it, so clicks beside it go to what lies there
-    if (part == PART_ISLAND) { k.blur = 20; k.edge = 7; k.bend = 6; k.shade = 0.18f + 0.08f * open; k.spread = 7 + 13 * open; k.hold = 0.48f; k.gleam = 0; k.tint = { 0.02f, 0.02f, 0.03f, 0.34f }; }
-    // the Island has no line around it: only its shadow and a darker tone set it apart
+    if (part == PART_ISLAND) { k.spread = 7 + 13 * open; k.gleam = 0; k.tint = { 0, 0, 0, 1.f }; k.plain = 1.f; Glass::Slab(nullptr, rt, r, rad, dpi, e, k); g_ink = 0; return; }   // pitch black, so it always stands out; no line around it
     if (!BlurOn()) { k.tint = { 0.11f, 0.11f, 0.13f, 1.f }; k.plain = 0.94f; }   // transparency is switched off in Windows
     g_ink = Glass::Slab(BlurOn() ? g_back : nullptr, rt, r, rad, dpi, e, k);
 }

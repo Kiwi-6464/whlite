@@ -930,7 +930,7 @@ void Frame() {
     ULONGLONG now = gfx::Ms();
     float dt = g_last ? std::min(0.04f, (now - g_last) / 1000.f) : 0.016f;
     g_last = now;
-    Spring(g_open, g_openV, g_openT, 16.f, dt);
+    Spring(g_open, g_openV, g_openT, 26.f, dt);
     Spring(g_pageAnim, g_pageV, (float)g_page, 15.f, dt);
     if (g_open < 0.f) g_open = 0.f;
     if (g_dragging && g_fDrag < 0) {
@@ -959,12 +959,12 @@ void Frame() {
 void CaptureScreen() { g_behind.Drop(); g_behind.Grab(g_mon); }
 void FreeShot() { g_behind.Drop(); }
 
-// Closed for a while: hand everything back except what the next opening shows first. The screen is on again in about a tenth of a second.
+// Closed for a while: hand everything back except what the next opening shows first.
 void Sleep_() {
     if (g_visible) return;
     FreeShot(); DropLayouts();
     for (auto& a : g_all) if (a.d2d) { a.d2d->Release(); a.d2d = nullptr; }
-    g_surf.Free(); wh::Pipe().Free(); gfx::G().Free();
+    g_surf.Free();   // the graphics card itself stays on: starting it again was most of the wait at the next opening
     std::set<std::wstring> keep; g_query.clear(); Filter();
     for (size_t i = 0; i < g_view.size() && i < (size_t)PerPage(); i++) { App& a = g_all[g_view[i]]; if (!a.folder) keep.insert(a.parse); else if (a.inFolder >= 0) for (int m : FolderMembers(a.inFolder)) keep.insert(g_all[m].parse); }
     EnterCriticalSection(&g_icCs);

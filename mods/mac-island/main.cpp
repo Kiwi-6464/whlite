@@ -223,7 +223,7 @@ struct View {
 } g_v;
 
 HWND g_win;
-gfx::Surface g_surf; wh::Glass g_behind;
+gfx::Surface g_surf;
 RECT g_mon;
 int g_surfW, g_surfH;
 float g_dpi = 1.f;
@@ -673,7 +673,7 @@ void DrawHome(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, const Shape& s, 
         }
     } else {
         Text(rt, br, tm, g_huge, cx0, top + Px(12.f), cx1, top + Px(70.f), a);
-        wchar_t dt[64]; GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &t, L"dddd d MMMM", dt, 64, nullptr);
+        wchar_t dt[64]; GetDateFormatEx(wh::Loc(), 0, &t, L"dddd d MMMM", dt, 64, nullptr);
         Text(rt, br, dt, g_small, cx0, top + Px(70.f), cx1, top + Px(92.f), 0.6f * a);
         float fy = bot - Px(32.f); br->SetColor(Ink(0.09f * a)); rt->FillRectangle(D2D1::RectF(cx0, fy - Px(6.f), cx1, fy - Px(5.f)), br);
         if (hasBat) {
@@ -685,7 +685,7 @@ void DrawHome(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, const Shape& s, 
     }
     // ---- right: month + time/battery, week strip (medium and large only)
     if (lv >= 1) {
-    wchar_t mo[48]; GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &t, L"MMMM yyyy", mo, 48, nullptr);
+    wchar_t mo[48]; GetDateFormatEx(wh::Loc(), 0, &t, L"MMMM yyyy", mo, 48, nullptr);
     if (mo[0] >= L'a' && mo[0] <= L'z') mo[0] -= 32;
     Text(rt, br, mo, g_title, xr, top - Px(2.f), xr + Px(180.f), top + Px(24.f), a);
     std::wstring right = tm;
@@ -852,14 +852,9 @@ void Paint(ID2D1DeviceContext* rt) {
 
 void Render() {
     if (!g_surf.W() || g_hidden) return;
-    if (g_peek > 0.01f) {   // what the glass looks at: closed only the pill, in steps so it seldom changes
-        Shape s = Geo(); const float q = 32.f, m = Px(20.f); RECT r = { 0, 0, g_surfW, g_surfH };
-        if (g_growT == 0.f && g_grow < 0.02f) r = { (LONG)(std::floor(std::max(0.f, s.l - m) / q) * q), 0, (LONG)(std::ceil(std::min((float)g_surfW, s.r + m) / q) * q), (LONG)(std::ceil(std::min((float)g_surfH, s.b + m) / q) * q) };
-        g_behind.On(g_win, r);
-    } else g_behind.Off();
-    g_behind.Take(); ID2D1DeviceContext* rt = g_surf.Begin();
+    ID2D1DeviceContext* rt = g_surf.Begin();
     if (!rt) return;
-    wh::g_back = &g_behind; Paint(rt); wh::g_back = nullptr;
+    Paint(rt);
     g_surf.End();
     UpdateRegion();
 }
@@ -928,7 +923,7 @@ void Frame() {
     g_peek = std::clamp(g_peek, 0.f, 1.f); g_grow = std::clamp(g_grow, 0.f, 1.f);
     if (g_grow > 0.3f && (now - g_statTick) >= 1000) SampleStats();
     Render();
-    bool settled = g_peek == g_peekT && g_peekV == 0.f && g_grow == g_growT && g_growV == 0.f && g_evW == wantEv && g_evV == 0.f && g_pageAnim == g_scroll && g_pageV == 0.f && !g_behind.Fading();
+    bool settled = g_peek == g_peekT && g_peekV == 0.f && g_grow == g_growT && g_growV == 0.f && g_evW == wantEv && g_evV == 0.f && g_pageAnim == g_scroll && g_pageV == 0.f;
     if (!settled) { wh::Awake(); g_slowTimer = false; if (g_pacer.Start(g_win, kFrame)) KillTimer(g_win, kFrame); }
     else if (g_peek == 0.f) { g_pacer.Stop(); KillTimer(g_win, kFrame); g_ticking = false; timeEndPeriod(1); g_last = 0; }
     else {
@@ -965,7 +960,6 @@ void SeekTo(LONG x) {
 
 LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
-        case wh::WM_BEHIND: if (!g_pacer.Running() && g_behind.News()) { Render(); if (g_behind.Fading()) Kick(); } return 0;   // what lies behind the glass changed
         case WM_TIMER:
             if (w == kFrame) Frame();
             else if (w == kPoll) {
@@ -998,7 +992,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
                     QUERY_USER_NOTIFICATION_STATE st = QUNS_ACCEPTS_NOTIFICATIONS;
                     SHQueryUserNotificationState(&st);
                     bool fs = g_cfg.hideFs && (st == QUNS_BUSY || st == QUNS_RUNNING_D3D_FULL_SCREEN || st == QUNS_PRESENTATION_MODE);
-                    if (fs != g_hidden) { g_hidden = fs; ShowWindow(g_win, fs ? SW_HIDE : SW_SHOWNA); if (fs) g_behind.Off(); else Kick(); }
+                    if (fs != g_hidden) { g_hidden = fs; ShowWindow(g_win, fs ? SW_HIDE : SW_SHOWNA); if (!fs) Kick(); }
                     if (!g_hidden) SetWindowPos(g_win, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
                 }
                 if (!g_hidden && (EventActive() || g_tick % 75 == 0)) Kick();   // clock: once every ~15 s is enough
@@ -1013,11 +1007,10 @@ LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         case WM_MOUSELEAVE: g_tracking = false; Kick(); return 0;
         case WM_MOUSEWHEEL: case WM_MOUSEHWHEEL:
             if (g_grow > 0.5f) {
-                // one page per turn of the wheel or sweep on the touchpad, and it ends at the first and the last page: a small push against the edge
-                static float sum = 0; static ULONGLONG last = 0, step = 0; ULONGLONG now = gfx::Ms(); if (now - last > 200) sum = 0; last = now;
-                sum -= GET_WHEEL_DELTA_WPARAM(w) * (m == WM_MOUSEHWHEEL ? -1 : 1) / 120.f; if (std::fabs(sum) < 1.f || now - step < 260) { if (now - step < 260) sum = 0; return 0; }
-                int to = g_page + (sum > 0 ? 1 : -1); step = now; sum = 0;
-                if (to < 0 || to >= kPages) g_pageV += to < 0 ? -2.2f : 2.2f; else GoTo(to);
+                // every click of the wheel is a page, as fast as you turn it (a touchpad adds up to one); it ends at the first and the last page with a small push against the edge
+                static float sum = 0; static ULONGLONG last = 0; ULONGLONG now = gfx::Ms(); float d = -GET_WHEEL_DELTA_WPARAM(w) * (m == WM_MOUSEHWHEEL ? -1 : 1) / 120.f; if (now - last > 200 || sum * d < 0) sum = 0; last = now;
+                sum += d; int n = (int)sum; if (!n) return 0; sum -= n;
+                int to = std::clamp(g_page + n, 0, kPages - 1); if (to == g_page) { if (std::fabs(g_pageV) < 1.f) g_pageV += n < 0 ? -2.2f : 2.2f; } else GoTo(to);
                 Kick();
             } else if (g_cfg.scrollVol && m == WM_MOUSEWHEEL) { SetVolumeDelta(GET_WHEEL_DELTA_WPARAM(w) / 120); Kick(); }
             return 0;
@@ -1084,7 +1077,7 @@ bool Init() {
 void SettingsChanged() { LoadCfg(); g_surfW = 0; Place(); Kick(); }
 
 void Uninit() {
-    g_pacer.Stop(); g_behind.Off();
+    g_pacer.Stop();
     g_stopMedia = true; if (g_wake) SetEvent(g_wake);
     if (g_mediaThread) { WaitForSingleObject(g_mediaThread, 1500); CloseHandle(g_mediaThread); }
     if (g_vol) g_vol->Release();

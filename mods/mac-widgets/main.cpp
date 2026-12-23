@@ -311,7 +311,7 @@ void Panel(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float H, f
 // ---- widget drawing ----------------------------------------------------------------------------------------------------
 std::wstring DateText(const SYSTEMTIME& t, const wchar_t* fmt) {
     wchar_t b[80] = L"";
-    GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &t, fmt, b, 80, nullptr);
+    GetDateFormatEx(wh::Loc(), 0, &t, fmt, b, 80, nullptr);
     return b;
 }
 
@@ -900,12 +900,12 @@ void DrawStorage(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, floa
         br->SetColor(d.used > 0.9f ? D2D1::ColorF(1.f, 0.40f, 0.35f, 1.f) : Accent()); Arc(rt, br, cx, cy, R, -90.f, 360.f * d.used, 10.f * u);
         wchar_t p[8]; swprintf(p, 8, L"%d%%", (int)std::lround(d.used * 100));
         Txt(rt, br, p, Fmt(24.f * u, DWRITE_FONT_WEIGHT_SEMI_BOLD, 1, L"Segoe UI Variable Display"), D2D1::RectF(cx - R, cy - 18.f * u, cx + R, cy + 12.f * u), Ink(0.97f));
-        Txt(rt, br, L"gebruikt", Fmt(11.5f * u, DWRITE_FONT_WEIGHT_NORMAL, 1), D2D1::RectF(cx - R, cy + 10.f * u, cx + R, cy + 28.f * u), Ink(0.5f));
+        Txt(rt, br, wh::Tr(L"gebruikt"), Fmt(11.5f * u, DWRITE_FONT_WEIGHT_NORMAL, 1), D2D1::RectF(cx - R, cy + 10.f * u, cx + R, cy + 28.f * u), Ink(0.5f));
         float tx = cx + R + 22.f * u;
         wchar_t n[40]; swprintf(n, 40, L"%lc: %ls", d.letter, d.label.c_str());
         Txt(rt, br, n, Fmt(15.f * u, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0), D2D1::RectF(tx, cy - 60.f * u, W - 12.f * u, cy - 36.f * u), Ink(0.96f));
         Txt(rt, br, Gb(d.freeGb), Fmt(26.f * u, DWRITE_FONT_WEIGHT_LIGHT, 0, L"Segoe UI Variable Display"), D2D1::RectF(tx, cy - 32.f * u, W - 12.f * u, cy + 4.f * u), Ink(0.97f));
-        Txt(rt, br, L"vrij", Fmt(12.5f * u, DWRITE_FONT_WEIGHT_NORMAL, 0), D2D1::RectF(tx, cy + 4.f * u, W - 12.f * u, cy + 22.f * u), Ink(0.55f));
+        Txt(rt, br, wh::Tr(L"vrij"), Fmt(12.5f * u, DWRITE_FONT_WEIGHT_NORMAL, 0), D2D1::RectF(tx, cy + 4.f * u, W - 12.f * u, cy + 22.f * u), Ink(0.55f));
         Txt(rt, br, wh::Tr(L"van ") + Gb(d.totalGb), Fmt(12.f * u, DWRITE_FONT_WEIGHT_NORMAL, 0), D2D1::RectF(tx, cy + 22.f * u, W - 8.f * u, cy + 40.f * u), Ink(0.5f));
         Txt(rt, br, Gb(d.totalGb - d.freeGb) + wh::Tr(L" gebruikt"), Fmt(12.f * u, DWRITE_FONT_WEIGHT_NORMAL, 0), D2D1::RectF(tx, cy + 40.f * u, W - 8.f * u, cy + 58.f * u), Ink(0.5f));
         return;

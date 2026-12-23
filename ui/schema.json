@@ -510,6 +510,16 @@
     "type": "int"
    },
    {
+    "key": "Stats.Transparency",
+    "name": "Doorzichtigheid",
+    "description": "",
+    "group": "Stats",
+    "default": 90,
+    "min": 0,
+    "max": 100,
+    "type": "int"
+   },
+   {
     "key": "Stats.Interval",
     "name": "Verversen",
     "description": "",

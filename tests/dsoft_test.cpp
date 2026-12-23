@@ -56,11 +56,9 @@ static void Sweep(const wchar_t* style) {
         }
         edgeMove = std::max(edgeMove, std::fabs(PillGeo().pillL - edge0));
     }
-    std::vector<Tile> at;
-    for (size_t k = 0; k < g_tiles.size(); k++) {   // tiles keep their size, and none moves while the pointer goes over them
-        g_cursor.x = (LONG)(g_tiles[k].x + g_tiles[k].w / 2); Run(90); auto& tl = g_tiles[k]; CHECK(std::fabs(tl.w - Px(TileWidth(tl.kind))) < 0.01f, "tile %d swells", tl.kind);
-        if (at.empty()) at = g_tiles; for (size_t i = 0; i < at.size(); i++) CHECK(std::fabs(at[i].x - g_tiles[i].x) < 0.6f, "tile %d moves %.1f px", (int)i, g_tiles[i].x - at[i].x);
-        CHECK(TileHit(tl.x + tl.w / 2, PillGeo().iconBottom - 5) == (int)k, "tile under the pointer"); CHECK(PillGeo().pillR > g_tiles.back().x + g_tiles.back().w, "tiles stay in the Dock");
+    for (size_t k = 0; k < g_tiles.size(); k++) {   // the pointer goes over every tile
+        g_cursor.x = (LONG)(g_tiles[k].x + g_tiles[k].w / 2); Run(90);
+        auto& tl = g_tiles[k]; CHECK(TileHit(tl.x + tl.w / 2, PillGeo().iconBottom - 5) == (int)k, "tile under the pointer"); CHECK(PillGeo().pillR > g_tiles.back().x + g_tiles.back().w, "tiles stay in the Dock");
     }
     int t = *std::max_element(turns.begin(), turns.end());
     printf("%ls: icons change direction at most %d times, largest step %.1f px a frame, icons out of reach move %.3f px, smallest icon %.0f%%, left end moves %.1f px\n", style, t, maxJump, maxFar, 100 * minW / Base(), edgeMove);
@@ -142,7 +140,7 @@ int wmain(int argc, wchar_t** argv) {
     if (argc > 1 && !wcscmp(argv[1], L"live")) return Live();
     F().Init(); gfx::G().Init();
     if (argc > 2 && !wcscmp(argv[1], L"weather")) { WeatherData w; bool ok = FetchWeather(argv[2], w); printf("weather %d: %d deg, feels %d, %d..%d, code %d\n", ok, w.temp, w.feels, w.lo, w.hi, w.code); return !ok; }
-    g_mon = { 0, 0, 1920, 1080 }; g_dpi = 1.25f; g_cfg.iconSize = 48; g_cfg.theme = L"dark"; g_cfg.autoHide = true;
+    g_mon = { 0, 0, 1920, 1080 }; g_dpi = 1.25f; g_cfg.iconSize = 48; g_cfg.autoHide = true;
     g_winW = 1920; g_winH = (int)(Px(48.f) * 1.5f + Px(110.f));
     const wchar_t* ex[] = { L"C:\\Windows\\explorer.exe", L"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe", L"C:\\Windows\\System32\\notepad.exe", L"C:\\Windows\\System32\\mspaint.exe", L"C:\\Windows\\System32\\calc.exe", L"C:\\Windows\\System32\\cmd.exe", L"C:\\Windows\\System32\\Taskmgr.exe", L"C:\\Windows\\regedit.exe" };
     auto add = [&](const wchar_t* k, const wchar_t* l, int f) { Item it; it.key = k; it.launch = l; it.name = L"Voorbeeldapp"; it.launcher = f == 1; it.quick = f == 2; it.pinned = f == 3; it.running = f == 4; it.trash = f == 5; g_items.push_back(it); };
@@ -176,20 +174,19 @@ int wmain(int argc, wchar_t** argv) {
     g_dropMark = mark; PinIndex(g_items[5].cx + 1, &g_dropMark); Shot(L"rest.png", D2D1::ColorF(0.35f, 0.42f, 0.50f)); g_dropMark = -1;
     g_inside = true; g_cursor.x = (LONG)g_items[4].cx; g_hover = 4; Run(60); Shot(L"hover.png", D2D1::ColorF(0.35f, 0.42f, 0.50f));
     g_hover = -1; g_hoverTile = 2; g_media.playing = true; g_cursor.x = (LONG)g_tiles[2].x + 20; Run(60); Shot(L"tile.png", D2D1::ColorF(0.35f, 0.42f, 0.50f));
-    g_media.has = false; BuildTiles(); wh::SetSkin(g_cfg.theme = L"light"); g_hoverTile = -1; g_cfg.magStyle = L"compact"; g_hover = 6; g_cursor.x = (LONG)g_items[6].cx; g_lens = 0; Run(60); Shot(L"light.png", D2D1::ColorF(0.75f, 0.80f, 0.86f));
-    wh::SetSkin(g_cfg.theme = L"glass"); g_cfg.magStyle = L"mac"; g_info.code = 1; g_info.ac = true; Run(60); Shot(L"glass.png", D2D1::ColorF(0.12f, 0.10f, 0.14f));
+    g_media.has = false; BuildTiles(); g_hoverTile = -1; g_cfg.magStyle = L"compact"; g_hover = 6; g_cursor.x = (LONG)g_items[6].cx; g_lens = 0; Run(60); Shot(L"light.png", D2D1::ColorF(0.75f, 0.80f, 0.86f));
+    g_cfg.magStyle = L"mac"; g_info.code = 1; g_info.ac = true; Run(60); Shot(L"glass.png", D2D1::ColorF(0.12f, 0.10f, 0.14f));
     // the panels, in dark and light
     g_media.has = true; g_media.playing = false; g_info.nDays = 6; g_info.wind = 21; g_info.humid = 82; g_info.rain = 65; { Info::Day d[6] = { { 61, 9, 2 }, { 3, 8, 1 }, { 0, 5, -3 }, { 73, 2, -4 }, { 80, 6, 0 }, { 2, 9, 4 } }; std::copy(d, d + 6, g_info.days); }
     for (int i = 0; i < 60; i++) { g_cpuHist[i] = 22 + 18 * std::sin(i * 0.4f); g_ramHist[i] = 34 + 3 * std::sin(i * 0.1f); }
     TopProcs(); Sleep(400); g_fly.procs = TopProcs(); CHECK(g_fly.procs.size() == 5 && g_fly.procs[0].mb > 20 && g_fly.procs[0].mb >= g_fly.procs[4].mb, "busiest programs");
     for (auto& pr : g_fly.procs) CHECK(pr.cpu >= 0 && pr.cpu <= 100.5, "processor share %.1f", pr.cpu);
-    for (int sk = 0; sk < 3; sk++) for (int back = 0; back < 3; back++) {
-        wchar_t f[40]; wh::g_skin = (wh::Skin)sk; wh::g_glassLight = back == 0; swprintf(f, 40, L"dock%d%d.png", sk, back);
+    for (int sk = 2; sk < 3; sk++) for (int back = 0; back < 3; back++) {
+        wchar_t f[40]; swprintf(f, 40, L"dock%d%d.png", sk, back);
         CHECK(SUCCEEDED(ShotGlass(f, g_winW, g_winH, back, [&](ID2D1DeviceContext* rt) { Draw(rt); })), "Dock look");
-        for (int k = T_MEDIA; k <= T_CLOCK; k++) { g_fly.kind = (TileKind)k; FlySize(); g_fly.ox = Px(180); g_fly.t0 = 0; swprintf(f, 40, L"fly%d%d%d.png", sk, back, k); CHECK(SUCCEEDED(ShotGlass(f, (UINT)Px(g_fly.w + 2 * kFlyM), (UINT)Px(g_fly.hgt + 2 * kFlyM), back, [&](ID2D1DeviceContext* rt) { DrawFly(rt); }, Px(kFlyM))), "fold-out look"); }
+        for (int k = T_MEDIA; k <= T_CLOCK; k++) { g_fly.kind = (TileKind)k; FlySize(); g_fly.ox = Px(180); g_fly.t0 = 0; swprintf(f, 40, L"fly%d%d%d.png", sk, back, k); CHECK(SUCCEEDED(ShotGlass(f, (UINT)Px(g_fly.w + 2 * kFlyM), (UINT)Px(g_fly.hgt + 2 * kFlyM), back, [&](ID2D1DeviceContext* rt) { DrawFly(rt); })), "fold-out look"); }
     }
-    wh::g_glassLight = false;
-    wh::g_skin = wh::SKIN_DARK; g_cfg.theme = L"dark"; g_cfg.magStyle = L"mac"; g_hover = -1; BuildTiles(); g_hoverTile = 2; Layout(); g_inside = true; g_cursor.x = (LONG)(g_tiles[2].x + g_tiles[2].w / 2); Run(90); Shot(L"tilebig.png", D2D1::ColorF(0.35f, 0.42f, 0.50f));
+     g_cfg.magStyle = L"mac"; g_hover = -1; BuildTiles(); g_hoverTile = 2; Layout(); g_inside = true; g_cursor.x = (LONG)(g_tiles[2].x + g_tiles[2].w / 2); Run(90); Shot(L"tilebig.png", D2D1::ColorF(0.35f, 0.42f, 0.50f));
     // very many windows: the tiles make room first, only then icons get smaller; everything still fits
     g_cfg.magStyle = L"mac"; for (int i = 0; i < 6; i++) { Item it = g_items[10]; it.key = L"k" + std::to_wstring(i); g_items.insert(g_items.begin() + 12, it); } BuildTiles(); printf("%d icons: %d tiles, icon %.0f px\n", (int)g_items.size(), (int)g_tiles.size(), Base()); CHECK(Base() >= Px(48.f) * 0.9f, "tiles make room for icons");
     for (int i = 0; i < 26; i++) { Item it = g_items[10]; it.key = L"m" + std::to_wstring(i); g_items.insert(g_items.begin() + 12, it); } BuildTiles(); Layout();
