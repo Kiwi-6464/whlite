@@ -780,7 +780,7 @@ void Paint(ID2D1DeviceContext* rt) {
     float e = Ease(g_grow);
     if (g_peek > 0.01f) {
         D2D1_RECT_F body = D2D1::RectF(s.l, g_cfg.notch ? s.t - s.rad : s.t, s.r, s.b);
-        wh::SkinBody(rt, body, s.rad, g_dpi, 1.f, wh::PART_ISLAND, nullptr, e);
+        wh::SkinBody(rt, body, s.rad, g_dpi, 1.f, wh::PART_ISLAND, e);
 
         SYSTEMTIME t; GetLocalTime(&t);
         wchar_t tm[24];

@@ -634,9 +634,9 @@ inline void Paint(Panel& p, ID2D1DeviceContext* rt) {
 
     // Loose pieces of glass; they come up one after the other.
     ULONGLONG from = std::max(p.t0, p.pageT0); float u = 0;   // how much of the piece being drawn is there
-    auto piece = [&](int n, D2D1_RECT_F q, float rad, const D2D1_COLOR_F* mix = nullptr) {
+    auto piece = [&](int n, D2D1_RECT_F q, float rad) {
         D2D1_RECT_F r = R(q); u = ease(((float)(now - from) - n * 14.f) / 230.f); float s = 0.80f + 0.20f * u;
-        rt->SetTransform(D2D1::Matrix3x2F::Scale(s, s, D2D1::Point2F((r.left + r.right) / 2, (r.top + r.bottom) / 2))); SkinBody(rt, r, rad * dpi, dpi, u, PART_PIECE, mix); return r;
+        rt->SetTransform(D2D1::Matrix3x2F::Scale(s, s, D2D1::Point2F((r.left + r.right) / 2, (r.top + r.bottom) / 2))); SkinBody(rt, r, rad * dpi, dpi, u, PART_PIECE); return r;
     };
     auto text = [&](const wchar_t* s, IDWriteTextFormat* f, D2D1_RECT_F r, float a, DWRITE_TEXT_ALIGNMENT al = DWRITE_TEXT_ALIGNMENT_LEADING) {
         DWRITE_PARAGRAPH_ALIGNMENT was = f->GetParagraphAlignment(); f->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER); f->SetTextAlignment(al);
@@ -658,7 +658,7 @@ inline void Paint(Panel& p, ID2D1DeviceContext* rt) {
         text(none ? L"Niet aanwezig" : on ? (i == 0 && ssid[0] ? ssid : L"Aan") : L"Uit", p.small, D2D1::RectF(x, c.y, x1, c.y + 18.f * dpi), 0.62f);
     }
     {   // what plays
-        auto& q = p.media; D2D1_COLOR_F mix = D2D1::ColorF(q.ar, q.ag, q.ab); D2D1_RECT_F r = piece(1, MediaTile(), 28.f, q.has && q.playing ? &mix : nullptr);
+        auto& q = p.media; D2D1_RECT_F r = piece(1, MediaTile(), 28.f);
         float x = r.left + 16.f * dpi, x1 = r.right - 14.f * dpi, s = 44.f * dpi, y = r.top + 15.f * dpi; D2D1_RECT_F cv = D2D1::RectF(x, y, x + s, y + s);
         if (q.has && q.cw == 96 && !p.cover) rt->CreateBitmap({ 96, 96 }, q.px, 96 * 4, D2D1::BitmapProperties(D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED)), &p.cover);
         ID2D1BitmapBrush* bb = nullptr; if (p.cover) rt->CreateBitmapBrush(p.cover, &bb);

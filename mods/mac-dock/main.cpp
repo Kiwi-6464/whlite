@@ -38,7 +38,7 @@
     $description: Adds the Recycle Bin at the end of the Dock.
   - ShowMusic: true
     $name: Show what plays
-    $description: The cover, title and artist of the music that plays (from the Dynamic Island), click to pause. The Dock takes its colour.
+    $description: The cover, title and artist of the music that plays (from the Dynamic Island), click to pause.
 - Info:
   - ShowClock: true
     $name: Time and date
@@ -932,8 +932,7 @@ void Draw(ID2D1DeviceContext* rt) {
     ID2D1SolidColorBrush* br = nullptr;
     rt->CreateSolidColorBrush(D2D1::ColorF(0, 0, 0, 0.05f), &br);
     if (!br) return;
-    D2D1_COLOR_F cover = D2D1::ColorF(g_media.r, g_media.g, g_media.b);   // the Dock takes the colour of the cover that plays
-    wh::SkinBody(rt, pill.rect, rad, g_dpi, 1.f, wh::PART_DOCK, g_cfg.music && g_media.has && g_media.playing ? &cover : nullptr);
+    wh::SkinBody(rt, pill.rect, rad, g_dpi, 1.f, wh::PART_DOCK);
 
     // dividers: pinned | running | trash | information
     auto divider = [&](float x) {

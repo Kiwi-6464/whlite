@@ -137,13 +137,13 @@ class Glass {
             RECT w, x; DWORD hid = 0, aff = 0; if (!f.below || !IsWindowVisible(h) || IsIconic(h) || !GetWindowRect(h, &w) || !IntersectRect(&x, &w, &f.r)) return TRUE;
             if (SUCCEEDED(DwmGetWindowAttribute(h, DWMWA_CLOAKED, &hid, sizeof(hid))) && hid) return TRUE;
             if (GetWindowDisplayAffinity(h, &aff) && aff) return TRUE;   // it may not be captured: look past it
-            DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, &w, sizeof(w)); if (!IntersectRect(&x, &w, &f.r)) return TRUE;   // what one sees of it: that is also what the thumbnail holds
-            f.v.insert(f.v.begin(), { h, w, nullptr }); if (!IsZoomed(h)) InflateRect(&w, -12, -12);   // round corners
+            POINT o = { w.left, w.top }; DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, &w, sizeof(w)); if (!IntersectRect(&x, &w, &f.r)) return TRUE;   // what one sees of it; the thumbnail counts from the border around that, which is there but cannot be seen
+            f.v.insert(f.v.begin(), { h, w, nullptr, o }); if (!IsZoomed(h)) InflateRect(&w, -12, -12);   // round corners
             return (GetWindowLongW(h, GWL_EXSTYLE) & (WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP)) || !UnionRect(&x, &w, &f.r) || !EqualRect(&x, &w);   // hides everything further back: done
         }, (LPARAM)&f);
         size_t same = 0; while (same < f.v.size() && same < m_src.size() && f.v[same].h == m_src[same].h) same++;
         for (size_t i = 0; i < f.v.size(); i++) {   // the last one registered lies on top, so what changed comes over the old ones before those go: no flicker
-            Src& s = f.v[i]; if (i < same) { s.t = m_src[i].t; if (EqualRect(&s.at, &m_src[i].at) && EqualRect(&f.r, &m_seen)) continue; }
+            Src& s = f.v[i]; if (i < same) { s.t = m_src[i].t; if (EqualRect(&s.at, &m_src[i].at) && s.from.x == m_src[i].from.x && s.from.y == m_src[i].from.y && EqualRect(&f.r, &m_seen)) continue; }
             else if (FAILED(DwmRegisterThumbnail(m_help, s.h, &s.t))) { s.t = nullptr; continue; }
             if (s.t) Aim(s, f.r, my, 255);
         }
@@ -154,11 +154,11 @@ class Glass {
     static std::vector<Glass*>& All() { static std::vector<Glass*> v; return v; }   // those that look
 
    private:
-    struct Src { HWND h; RECT at; HTHUMBNAIL t; };
+    struct Src { HWND h; RECT at; HTHUMBNAIL t; POINT from; };   // from: where on the screen its thumbnail begins
     static constexpr int kFrames = 2; static constexpr UINT kOpened = WM_APP + 1; static constexpr auto kFormat = winrt::Windows::Graphics::DirectX::DirectXPixelFormat::B8G8R8A8UIntNormalized;
     static void Aim(Src& s, RECT need, RECT my, BYTE op) {
         RECT x; DWM_THUMBNAIL_PROPERTIES p = {}; p.dwFlags = DWM_TNP_RECTDESTINATION | DWM_TNP_RECTSOURCE | DWM_TNP_VISIBLE | DWM_TNP_OPACITY; p.fVisible = IntersectRect(&x, &s.at, &need); p.opacity = op;
-        p.rcSource = x; OffsetRect(&p.rcSource, -s.at.left, -s.at.top); p.rcDestination = x; OffsetRect(&p.rcDestination, -my.left, -my.top); DwmUpdateThumbnailProperties(s.t, &p);
+        p.rcSource = x; OffsetRect(&p.rcSource, -s.from.x, -s.from.y); p.rcDestination = x; OffsetRect(&p.rcDestination, -my.left, -my.top); DwmUpdateThumbnailProperties(s.t, &p);
     }
 
     static void Hook(bool on) {

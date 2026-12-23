@@ -102,7 +102,7 @@
    {
     "key": "Layout.ShowMusic",
     "name": "Show what plays",
-    "description": "The cover, title and artist of the music that plays (from the Dynamic Island), click to pause. The Dock takes its colour.",
+    "description": "The cover, title and artist of the music that plays (from the Dynamic Island), click to pause.",
     "group": "Layout",
     "default": true,
     "type": "bool"
