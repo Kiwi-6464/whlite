@@ -683,7 +683,7 @@ D2D1_POINT_2F PowerPos() { return { (float)(g_mon.right - g_mon.left) - Px(60.f)
 void PowerMenu(HWND h) {
     using MI = wh::MenuItem;
     POINT pt = { (LONG)(g_mon.left + PowerPos().x + Px(20.f)), (LONG)(g_mon.top + PowerPos().y - Px(24.f)) };
-    int cmd = wh::ShowMenu(h, pt, { MI::Make(1, L"Slaapstand", L"\uE708"), MI::Make(2, L"Afsluiten", L"\uE7E8"), MI::Make(3, L"Opnieuw opstarten", L"\uE777"), MI::Sep(), MI::Make(4, L"Vergrendelen", L"\uE72E"), MI::Make(5, L"Afmelden", L"\uF3B1"), MI::Sep(), MI::Make(6, L"whlite afsluiten", L"\uE711", true) }, wh::MENU_ABOVE_RIGHT);
+    int cmd = wh::ShowMenu(h, pt, { MI::Make(1, wh::Tr(L"Slaapstand"), L"\uE708"), MI::Make(2, wh::Tr(L"Afsluiten"), L"\uE7E8"), MI::Make(3, wh::Tr(L"Opnieuw opstarten"), L"\uE777"), MI::Sep(), MI::Make(4, wh::Tr(L"Vergrendelen"), L"\uE72E"), MI::Make(5, wh::Tr(L"Afmelden"), L"\uF3B1"), MI::Sep(), MI::Make(6, wh::Tr(L"whlite afsluiten"), L"\uE711", true) }, wh::MENU_ABOVE_RIGHT);
     if (!cmd) { g_swallowUntil = gfx::Ms() + 450; return; }
     Hide();
     switch (cmd) {
@@ -830,7 +830,7 @@ void Render() {
     g_hint->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING); g_hint->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
     br->SetColor(D2D1::ColorF(fg.r, fg.g, fg.b, 0.55f * o));
     rt->DrawText(L"⌕", 1, g_hint, D2D1::RectF(sx + Px(14.f), sy, sx + Px(34.f), sy + sh), br);
-    if (g_query.empty()) rt->DrawText(L"Zoeken", 6, g_hint, D2D1::RectF(sx + Px(38.f), sy, sx + sw, sy + sh), br);
+    if (g_query.empty()) rt->DrawText(wh::Tr(L"Zoeken"), 6, g_hint, D2D1::RectF(sx + Px(38.f), sy, sx + sw, sy + sh), br);
     else { br->SetColor(D2D1::ColorF(fg.r, fg.g, fg.b, o)); rt->DrawText(g_query.c_str(), (UINT32)g_query.size(), g_search, D2D1::RectF(sx + Px(38.f), sy, sx + sw - Px(12.f), sy + sh), br); }
 
     if (g_query.empty()) {   // all apps / most used
@@ -838,7 +838,7 @@ void Render() {
         br->SetColor(D2D1::ColorF(fg.r, fg.g, fg.b, 0.13f * o)); rt->FillRoundedRectangle({ pr, (pr.bottom - pr.top) / 2, (pr.bottom - pr.top) / 2 }, br);
         br->SetColor(D2D1::ColorF(fg.r, fg.g, fg.b, 0.8f * o));
         g_hint->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER); g_hint->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-        const wchar_t* lbl = allOn ? L"Meest gebruikt" : L"Alle apps";
+        const wchar_t* lbl = allOn ? wh::Tr(L"Meest gebruikt") : wh::Tr(L"Alle apps");
         rt->DrawText(lbl, (UINT32)wcslen(lbl), g_hint, pr, br);
         g_hint->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
     }
@@ -886,7 +886,7 @@ void Render() {
     if (g_view.empty() && !g_query.empty()) {
         g_hint->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
         br->SetColor(D2D1::ColorF(fg.r, fg.g, fg.b, 0.6f * o));
-        rt->DrawText(L"Geen apps gevonden", 18, g_hint, D2D1::RectF(0, H / 2 - Px(20.f), W, H / 2 + Px(20.f)), br);
+        rt->DrawText(wh::Tr(L"Geen apps gevonden"), 18, g_hint, D2D1::RectF(0, H / 2 - Px(20.f), W, H / 2 + Px(20.f)), br);
     }
     // page dots
     int pages = Pages();
@@ -1051,8 +1051,8 @@ void MakeFolder(int from, int to) {   // dropped on another app (or folder): bot
     std::wstring fpar;
     if (t.folder) { g_folders[t.inFolder].items.push_back(d.parse); fpar = t.parse; }
     else {
-        std::wstring nm = L"Map";
-        for (int n = 2;; n++) { bool used = false; for (auto& f : g_folders) if (f.name == nm) used = true; if (!used) break; nm = L"Map " + std::to_wstring(n); }
+        std::wstring nm = wh::Tr(L"Map");
+        for (int n = 2;; n++) { bool used = false; for (auto& f : g_folders) if (f.name == nm) used = true; if (!used) break; nm = wh::Tr(L"Map ") + std::to_wstring(n); }
         g_folders.push_back({ nm, { t.parse, d.parse } }); fpar = L"folder:" + nm;
     }
     SaveFolders();
@@ -1208,8 +1208,8 @@ LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
                 POINT pt; GetCursorPos(&pt); int fk = g_openFolder, i = FolderCellAt((float)GET_X_LPARAM(l), (float)GET_Y_LPARAM(l));
                 auto mem = FolderMembers(fk);
                 std::vector<wh::MenuItem> fm;
-                if (i >= 0 && i < (int)mem.size()) { fm.push_back(wh::MenuItem::Make(2, L"Openen", L"\uE8A7")); if (!ExePath(g_all[mem[i]].parse).empty()) fm.push_back(wh::MenuItem::Make(6, L"Als administrator uitvoeren", L"\uE7EF")); fm.push_back(wh::MenuItem::Sep()); fm.push_back(wh::MenuItem::Make(22, L"Uit map halen", L"\uE74D")); }
-                else { fm.push_back(wh::MenuItem::Make(20, L"Naam wijzigen", L"\uE70F")); fm.push_back(wh::MenuItem::Make(21, L"Map opheffen", L"\uE74D", true)); }
+                if (i >= 0 && i < (int)mem.size()) { fm.push_back(wh::MenuItem::Make(2, wh::Tr(L"Openen"), L"\uE8A7")); if (!ExePath(g_all[mem[i]].parse).empty()) fm.push_back(wh::MenuItem::Make(6, wh::Tr(L"Als administrator uitvoeren"), L"\uE7EF")); fm.push_back(wh::MenuItem::Sep()); fm.push_back(wh::MenuItem::Make(22, wh::Tr(L"Uit map halen"), L"\uE74D")); }
+                else { fm.push_back(wh::MenuItem::Make(20, wh::Tr(L"Naam wijzigen"), L"\uE70F")); fm.push_back(wh::MenuItem::Make(21, wh::Tr(L"Map opheffen"), L"\uE74D", true)); }
                 int cm = wh::ShowMenu(h, pt, fm, wh::MENU_BELOW);
                 if (!cm) { g_swallowUntil = gfx::Ms() + 450; g_press = false; return 0; }
                 if (cm == 2) LaunchApp(mem[i]); else if (cm == 6) LaunchApp(mem[i], true);
@@ -1223,23 +1223,23 @@ LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             App& a = g_all[g_view[c]];
             if (a.folder) {
                 POINT pt; GetCursorPos(&pt); int fk = a.inFolder;
-                std::vector<wh::MenuItem> fm = { wh::MenuItem::Make(2, L"Openen", L"\uE8A7"), wh::MenuItem::Make(20, L"Naam wijzigen", L"\uE70F"), wh::MenuItem::Sep(), wh::MenuItem::Make(21, L"Map opheffen", L"\uE74D", true) };
+                std::vector<wh::MenuItem> fm = { wh::MenuItem::Make(2, wh::Tr(L"Openen"), L"\uE8A7"), wh::MenuItem::Make(20, wh::Tr(L"Naam wijzigen"), L"\uE70F"), wh::MenuItem::Sep(), wh::MenuItem::Make(21, wh::Tr(L"Map opheffen"), L"\uE74D", true) };
                 int cm = wh::ShowMenu(h, pt, fm, wh::MENU_BELOW);
                 if (!cm) { g_swallowUntil = gfx::Ms() + 450; g_press = false; return 0; }
                 if (cm == 2) Launch(c); else if (cm == 20) { g_openFolder = fk; g_rename = true; g_rname = g_folders[fk].name; Kick(); } else if (cm == 21) DissolveFolder(fk);
                 return 0;
             }
             POINT pt; GetCursorPos(&pt);
-            std::vector<wh::MenuItem> mi = { wh::MenuItem::Make(2, L"Openen", L"\uE8A7") };
-            if (!ExePath(a.parse).empty()) mi.push_back(wh::MenuItem::Make(6, L"Als administrator uitvoeren", L"\uE7EF"));
+            std::vector<wh::MenuItem> mi = { wh::MenuItem::Make(2, wh::Tr(L"Openen"), L"\uE8A7") };
+            if (!ExePath(a.parse).empty()) mi.push_back(wh::MenuItem::Make(6, wh::Tr(L"Als administrator uitvoeren"), L"\uE7EF"));
             mi.push_back(wh::MenuItem::Sep());
-            if (a.file) mi.push_back(wh::MenuItem::Make(4, L"Toevoegen aan Launchpad", L"\uE710"));
-            else mi.push_back(wh::MenuItem::Make(1, a.group == 0 ? L"Losmaken van Launchpad" : L"Vastmaken aan Launchpad", a.group == 0 ? L"\uE77A" : L"\uE718"));
-            mi.push_back(wh::MenuItem::Make(3, L"Houd in Dock", L"\uE718"));
-            if (!a.file && a.group != 0) mi.push_back(a.nofav ? wh::MenuItem::Make(10, L"Toevoegen aan Meest gebruikt", L"\uE734") : wh::MenuItem::Make(9, L"Verwijderen uit Meest gebruikt", L"\uE738"));
-            if (!a.file) mi.push_back(a.hidden ? wh::MenuItem::Make(8, L"Weer tonen in Launchpad", L"\uE7B3") : wh::MenuItem::Make(7, L"Verbergen (alleen via zoeken)", L"\uED1A"));
+            if (a.file) mi.push_back(wh::MenuItem::Make(4, wh::Tr(L"Toevoegen aan Launchpad"), L"\uE710"));
+            else mi.push_back(wh::MenuItem::Make(1, a.group == 0 ? wh::Tr(L"Losmaken van Launchpad") : wh::Tr(L"Vastmaken aan Launchpad"), a.group == 0 ? L"\uE77A" : L"\uE718"));
+            mi.push_back(wh::MenuItem::Make(3, wh::Tr(L"Houd in Dock"), L"\uE718"));
+            if (!a.file && a.group != 0) mi.push_back(a.nofav ? wh::MenuItem::Make(10, wh::Tr(L"Toevoegen aan Meest gebruikt"), L"\uE734") : wh::MenuItem::Make(9, wh::Tr(L"Verwijderen uit Meest gebruikt"), L"\uE738"));
+            if (!a.file) mi.push_back(a.hidden ? wh::MenuItem::Make(8, wh::Tr(L"Weer tonen in Launchpad"), L"\uE7B3") : wh::MenuItem::Make(7, wh::Tr(L"Verbergen (alleen via zoeken)"), L"\uED1A"));
             bool isExtra = false; { std::wstring ex = L"|" + Lower(wh::S().Str(L"Launchpad.ExtraApps", L"")); if (!a.file && ex.find(L"|" + Lower(a.parse) + L"|") != std::wstring::npos) isExtra = true; }
-            if (isExtra) mi.push_back(wh::MenuItem::Make(5, L"Verwijderen uit Launchpad", L"\uE74D", true));
+            if (isExtra) mi.push_back(wh::MenuItem::Make(5, wh::Tr(L"Verwijderen uit Launchpad"), L"\uE74D", true));
             int cmd = wh::ShowMenu(h, pt, mi, wh::MENU_BELOW);
             if (!cmd) { g_swallowUntil = gfx::Ms() + 450; g_press = false; return 0; }   // first click outside: only the popup goes away
             if (cmd == 4 || cmd == 5) {

@@ -203,11 +203,11 @@ namespace {
 enum Type { T_CLOCK, T_ANALOG, T_CALENDAR, T_SYSTEM, T_BATTERY, T_NOTE, T_COUNTDOWN, T_TIMER, T_WORLD, T_NET, T_PROGRESS, T_QUOTE, T_STORAGE, T_CLAUDE, T_COUNT };
 struct Def { const wchar_t* key; const wchar_t* name; float w, h; };
 const Def kDef[T_COUNT] = {
-    { L"Clock", L"Digitale klok", 300, 140 },   { L"Analog", L"Analoge klok", 190, 190 },  { L"Calendar", L"Kalender", 290, 300 },
-    { L"System", L"Systeemmonitor", 290, 160 }, { L"Battery", L"Batterij", 160, 160 },     { L"Note", L"Notitie", 270, 160 },
-    { L"Countdown", L"Aftellen", 230, 160 },    { L"Timer", L"Focus-timer", 200, 210 },       { L"World", L"Wereldklok", 290, 190 },
-    { L"Net", L"Netwerksnelheid", 290, 160 },   { L"Progress", L"Voortgang", 320, 150 },     { L"Quote", L"Spreuk van de dag", 300, 150 },
-    { L"Storage", L"Opslag", 290, 190 },        { L"Claude", L"Claude-gebruik", 520, 290 } };
+    { L"Clock", wh::Tr(L"Digitale klok"), 300, 140 },   { L"Analog", wh::Tr(L"Analoge klok"), 190, 190 },  { L"Calendar", wh::Tr(L"Kalender"), 290, 300 },
+    { L"System", wh::Tr(L"Systeemmonitor"), 290, 160 }, { L"Battery", wh::Tr(L"Batterij"), 160, 160 },     { L"Note", wh::Tr(L"Notitie"), 270, 160 },
+    { L"Countdown", wh::Tr(L"Aftellen"), 230, 160 },    { L"Timer", wh::Tr(L"Focus-timer"), 200, 210 },       { L"World", wh::Tr(L"Wereldklok"), 290, 190 },
+    { L"Net", wh::Tr(L"Netwerksnelheid"), 290, 160 },   { L"Progress", wh::Tr(L"Voortgang"), 320, 150 },     { L"Quote", wh::Tr(L"Spreuk van de dag"), 300, 150 },
+    { L"Storage", wh::Tr(L"Opslag"), 290, 190 },        { L"Claude", wh::Tr(L"Claude-gebruik"), 520, 290 } };
 
 struct Widget {
     int type = 0;
@@ -354,7 +354,7 @@ void DrawCalendar(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, flo
     float u = U(); SYSTEMTIME t; GetLocalTime(&t);
     std::wstring head = DateText(t, L"MMMM yyyy"); if (!head.empty()) head[0] = towupper(head[0]);
     Txt(rt, br, head, Fmt(19.f * u, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0), D2D1::RectF(20.f * u, 14.f * u, W - 20.f * u, 44.f * u), Ink(0.95f));
-    static const wchar_t* dn[7] = { L"ma", L"di", L"wo", L"do", L"vr", L"za", L"zo" };
+    static const wchar_t* dn[7] = { wh::Tr(L"ma"), wh::Tr(L"di"), wh::Tr(L"wo"), wh::Tr(L"do"), wh::Tr(L"vr"), wh::Tr(L"za"), wh::Tr(L"zo") };
     float cw = (W - 28.f * u) / 7.f, x0 = 14.f * u, y0 = 56.f * u, rh = (H - y0 - 12.f * u) / 7.f;
     for (int i = 0; i < 7; i++) Txt(rt, br, dn[i], Fmt(12.5f * u, DWRITE_FONT_WEIGHT_SEMI_BOLD, 11), D2D1::RectF(x0 + i * cw, y0, x0 + (i + 1) * cw, y0 + rh), Ink(0.45f));
     SYSTEMTIME f = t; f.wDay = 1; FILETIME ft; SystemTimeToFileTime(&f, &ft); FileTimeToSystemTime(&ft, &f);
@@ -381,7 +381,7 @@ void Bar(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, D2D1_RECT_F r, float 
 void DrawSystem(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float H) {
     float u = U();
     struct Row { const wchar_t* n; float v; D2D1_COLOR_F c; } rows[3] = {
-        { L"Processor", g_cpu, D2D1::ColorF(0.30f, 0.66f, 1.f, 1.f) }, { L"Geheugen", g_ram, D2D1::ColorF(0.70f, 0.50f, 1.f, 1.f) }, { L"Schijf C:", g_disk, D2D1::ColorF(1.f, 0.62f, 0.25f, 1.f) } };
+        { L"Processor", g_cpu, D2D1::ColorF(0.30f, 0.66f, 1.f, 1.f) }, { wh::Tr(L"Geheugen"), g_ram, D2D1::ColorF(0.70f, 0.50f, 1.f, 1.f) }, { wh::Tr(L"Schijf C:"), g_disk, D2D1::ColorF(1.f, 0.62f, 0.25f, 1.f) } };
     float rh = (H - 24.f * u) / 3.f;
     for (int i = 0; i < 3; i++) {
         float y = 12.f * u + i * rh;
@@ -400,7 +400,7 @@ void DrawBattery(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, floa
     Arc(rt, br, cx, cy, R, -90.f, 360.f * v, 9.f * u);
     wchar_t b[16]; if (g_batt < 0) wcscpy(b, L"\u2013"); else swprintf(b, 16, L"%d%%", g_batt);
     Txt(rt, br, b, Fmt(30.f * u, DWRITE_FONT_WEIGHT_SEMI_BOLD, 1, L"Segoe UI Variable Display"), D2D1::RectF(cx - R, cy - 20.f * u, cx + R, cy + 20.f * u), Ink(0.96f));
-    const wchar_t* st = g_batt < 0 ? L"Geen batterij" : g_charging ? L"Aan het opladen" : L"Op batterij";
+    const wchar_t* st = g_batt < 0 ? wh::Tr(L"Geen batterij") : g_charging ? wh::Tr(L"Aan het opladen") : wh::Tr(L"Op batterij");
     Txt(rt, br, st, Fmt(12.5f * u, DWRITE_FONT_WEIGHT_MEDIUM, 1), D2D1::RectF(0, H - 28.f * u, W, H - 6.f * u), Ink(0.55f));
 }
 
@@ -426,12 +426,12 @@ void DrawCountdown(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, fl
     int y, m, d;
     Txt(rt, br, g_cfg.cdName, Fmt(16.f * u, DWRITE_FONT_WEIGHT_SEMI_BOLD, 1), D2D1::RectF(14.f * u, 14.f * u, W - 14.f * u, 40.f * u), Ink(0.9f));
     if (swscanf(g_cfg.cdDate.c_str(), L"%d-%d-%d", &y, &m, &d) != 3 || m < 1 || m > 12 || d < 1 || d > 31) {
-        Txt(rt, br, L"Stel een datum in", Fmt(15.f * u, DWRITE_FONT_WEIGHT_NORMAL, 1), D2D1::RectF(0, H / 2 - 12.f * u, W, H / 2 + 12.f * u), Ink(0.6f));
+        Txt(rt, br, wh::Tr(L"Stel een datum in"), Fmt(15.f * u, DWRITE_FONT_WEIGHT_NORMAL, 1), D2D1::RectF(0, H / 2 - 12.f * u, W, H / 2 + 12.f * u), Ink(0.6f));
         return;
     }
     int n = DaysFromCivil(y, m, d) - DaysFromCivil(t.wYear, t.wMonth, t.wDay);
     wchar_t big[16]; swprintf(big, 16, L"%d", std::abs(n));
-    const wchar_t* sub = n == 0 ? L"Vandaag!" : n > 0 ? (n == 1 ? L"dag te gaan" : L"dagen te gaan") : (n == -1 ? L"dag geleden" : L"dagen geleden");
+    const wchar_t* sub = n == 0 ? wh::Tr(L"Vandaag!") : n > 0 ? (n == 1 ? wh::Tr(L"dag te gaan") : wh::Tr(L"dagen te gaan")) : (n == -1 ? wh::Tr(L"dag geleden") : wh::Tr(L"dagen geleden"));
     if (n == 0) wcscpy(big, L"\U0001F389");
     Txt(rt, br, big, Fmt(54.f * u, DWRITE_FONT_WEIGHT_LIGHT, 1, n == 0 ? L"Segoe UI Emoji" : L"Segoe UI Variable Display"), D2D1::RectF(0, 38.f * u, W, 108.f * u), Accent());
     Txt(rt, br, sub, Fmt(15.f * u, DWRITE_FONT_WEIGHT_MEDIUM, 1), D2D1::RectF(0, H - 40.f * u, W, H - 12.f * u), Ink(0.65f));
@@ -458,7 +458,7 @@ void DrawTimer(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float 
     Arc(rt, br, cx, cy, R, -90.f, g_timer.done ? 359.f : 360.f * frac, 8.f * u);
     unsigned s = (unsigned)((left + 999) / 1000); wchar_t b[16]; swprintf(b, 16, L"%02u:%02u", s / 60, s % 60);
     Txt(rt, br, b, Fmt(34.f * u, DWRITE_FONT_WEIGHT_LIGHT, 1, L"Segoe UI Variable Display"), D2D1::RectF(cx - R, cy - 24.f * u, cx + R, cy + 24.f * u), Ink(0.97f));
-    const wchar_t* hint = g_timer.done ? L"Klaar! Tik om te resetten" : g_timer.running ? L"Tik om te pauzeren" : g_timer.remain ? L"Gepauzeerd, tik om verder te gaan" : L"Tik om te starten";
+    const wchar_t* hint = g_timer.done ? wh::Tr(L"Klaar! Tik om te resetten") : g_timer.running ? wh::Tr(L"Tik om te pauzeren") : g_timer.remain ? wh::Tr(L"Gepauzeerd, tik om verder te gaan") : wh::Tr(L"Tik om te starten");
     Txt(rt, br, hint, Fmt(12.5f * u, DWRITE_FONT_WEIGHT_MEDIUM, 1), D2D1::RectF(6.f * u, H - 30.f * u, W - 6.f * u, H - 8.f * u), Ink(0.55f));
 }
 
@@ -494,19 +494,19 @@ void DrawWorld(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float 
     struct Row { std::wstring name; SYSTEMTIME t; };
     std::vector<Row> rows;
     for (auto& nme : SplitList(g_cfg.cities)) {
-        for (auto& c : kCities) if (_wcsicmp(c.name, nme.c_str()) == 0) {
+        for (auto& c : kCities) if (_wcsicmp(c.name, nme.c_str()) == 0 || _wcsicmp(wh::Tr(c.name), nme.c_str()) == 0) {
             TIME_ZONE_INFORMATION tz; SYSTEMTIME l;
-            if (ZoneInfo(c.zone, &tz) && SystemTimeToTzSpecificLocalTime(&tz, &utc, &l)) rows.push_back({ c.name, l });
+            if (ZoneInfo(c.zone, &tz) && SystemTimeToTzSpecificLocalTime(&tz, &utc, &l)) rows.push_back({ wh::Tr(c.name), l });
         }
         if (rows.size() >= 4) break;
     }
-    if (rows.empty()) { Txt(rt, br, L"Kies steden in de instellingen", Fmt(14.f * u, DWRITE_FONT_WEIGHT_NORMAL, 1), D2D1::RectF(0, H / 2 - 12.f * u, W, H / 2 + 12.f * u), Ink(0.6f)); return; }
+    if (rows.empty()) { Txt(rt, br, wh::Tr(L"Kies steden in de instellingen"), Fmt(14.f * u, DWRITE_FONT_WEIGHT_NORMAL, 1), D2D1::RectF(0, H / 2 - 12.f * u, W, H / 2 + 12.f * u), Ink(0.6f)); return; }
     float rh = (H - 16.f * u) / (float)rows.size();
     for (size_t i = 0; i < rows.size(); i++) {
         float y = 8.f * u + i * rh;
         if (i) { br->SetColor(Ink(0.1f)); rt->FillRectangle(D2D1::RectF(20.f * u, y, W - 20.f * u, y + 1.f), br); }
         int dd = DaysFromCivil(rows[i].t.wYear, rows[i].t.wMonth, rows[i].t.wDay) - DaysFromCivil(loc.wYear, loc.wMonth, loc.wDay);
-        const wchar_t* day = dd == 0 ? L"Vandaag" : dd > 0 ? L"Morgen" : L"Gisteren";
+        const wchar_t* day = dd == 0 ? wh::Tr(L"Vandaag") : dd > 0 ? wh::Tr(L"Morgen") : wh::Tr(L"Gisteren");
         Txt(rt, br, rows[i].name, Fmt(17.f * u, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0), D2D1::RectF(20.f * u, y + rh / 2 - 21.f * u, W * 0.55f, y + rh / 2 + 3.f * u), Ink(0.95f));
         Txt(rt, br, day, Fmt(12.f * u, DWRITE_FONT_WEIGHT_NORMAL, 0), D2D1::RectF(20.f * u, y + rh / 2 + 1.f * u, W * 0.55f, y + rh / 2 + 20.f * u), Ink(0.5f));
         wchar_t b[16];
@@ -552,8 +552,8 @@ void DrawProgress(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, flo
     bool leap = (t.wYear % 4 == 0 && t.wYear % 100 != 0) || t.wYear % 400 == 0;
     int dim = dm[t.wMonth - 1] + (t.wMonth == 2 && leap ? 1 : 0), doy = t.wDay - 1; for (int i = 0; i < t.wMonth - 1; i++) doy += dm[i] + (i == 1 && leap ? 1 : 0);
     float month = (t.wDay - 1 + day) / dim, year = (doy + day) / (leap ? 366.f : 365.f);
-    struct R { const wchar_t* n; float v; D2D1_COLOR_F c; } rs[4] = { { L"Dag", day, D2D1::ColorF(1.f, 0.45f, 0.40f, 1.f) }, { L"Week", week, D2D1::ColorF(1.f, 0.72f, 0.25f, 1.f) },
-        { L"Maand", month, D2D1::ColorF(0.40f, 0.85f, 0.55f, 1.f) }, { L"Jaar", year, D2D1::ColorF(0.30f, 0.66f, 1.f, 1.f) } };
+    struct R { const wchar_t* n; float v; D2D1_COLOR_F c; } rs[4] = { { wh::Tr(L"Dag"), day, D2D1::ColorF(1.f, 0.45f, 0.40f, 1.f) }, { L"Week", week, D2D1::ColorF(1.f, 0.72f, 0.25f, 1.f) },
+        { wh::Tr(L"Maand"), month, D2D1::ColorF(0.40f, 0.85f, 0.55f, 1.f) }, { wh::Tr(L"Jaar"), year, D2D1::ColorF(0.30f, 0.66f, 1.f, 1.f) } };
     float cw = W / 4.f, R = std::min(cw / 2 - 10.f * u, H / 2 - 30.f * u);
     for (int i = 0; i < 4; i++) {
         float cx = cw * (i + 0.5f), cy = H / 2 - 8.f * u;
@@ -565,10 +565,10 @@ void DrawProgress(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, flo
     }
 }
 
-const wchar_t* kQuotes[] = { L"Kleine stappen brengen je ook ver.", L"Begin waar je staat, gebruik wat je hebt.", L"Rust is ook vooruitgang.", L"Doe vandaag iets waar je morgen blij mee bent.",
-    L"Wie niet waagt, die niet wint.", L"Alles begint met een eerste keer.", L"Een goede dag begint met een goed idee.", L"Focus op wat je kunt veranderen.",
-    L"Fouten maken is leren in actie.", L"Geduld is de sleutel tot bijna alles.", L"Even doorbijten, het wordt al lichter.", L"Wat je aandacht geeft, groeit.",
-    L"Elke expert was ooit beginner.", L"Maak het eerst werkend, dan mooi.", L"Je bent verder dan je denkt." };
+const wchar_t* kQuotes[] = { wh::Tr(L"Kleine stappen brengen je ook ver."), wh::Tr(L"Begin waar je staat, gebruik wat je hebt."), wh::Tr(L"Rust is ook vooruitgang."), wh::Tr(L"Doe vandaag iets waar je morgen blij mee bent."),
+    wh::Tr(L"Wie niet waagt, die niet wint."), wh::Tr(L"Alles begint met een eerste keer."), wh::Tr(L"Een goede dag begint met een goed idee."), wh::Tr(L"Focus op wat je kunt veranderen."),
+    wh::Tr(L"Fouten maken is leren in actie."), wh::Tr(L"Geduld is de sleutel tot bijna alles."), wh::Tr(L"Even doorbijten, het wordt al lichter."), wh::Tr(L"Wat je aandacht geeft, groeit."),
+    wh::Tr(L"Elke expert was ooit beginner."), wh::Tr(L"Maak het eerst werkend, dan mooi."), wh::Tr(L"Je bent verder dan je denkt.") };
 
 void DrawQuote(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, float H) {
     float u = U(); SYSTEMTIME t; GetLocalTime(&t);
@@ -906,8 +906,8 @@ void DrawStorage(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, floa
         Txt(rt, br, n, Fmt(15.f * u, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0), D2D1::RectF(tx, cy - 60.f * u, W - 12.f * u, cy - 36.f * u), Ink(0.96f));
         Txt(rt, br, Gb(d.freeGb), Fmt(26.f * u, DWRITE_FONT_WEIGHT_LIGHT, 0, L"Segoe UI Variable Display"), D2D1::RectF(tx, cy - 32.f * u, W - 12.f * u, cy + 4.f * u), Ink(0.97f));
         Txt(rt, br, L"vrij", Fmt(12.5f * u, DWRITE_FONT_WEIGHT_NORMAL, 0), D2D1::RectF(tx, cy + 4.f * u, W - 12.f * u, cy + 22.f * u), Ink(0.55f));
-        Txt(rt, br, L"van " + Gb(d.totalGb), Fmt(12.f * u, DWRITE_FONT_WEIGHT_NORMAL, 0), D2D1::RectF(tx, cy + 22.f * u, W - 8.f * u, cy + 40.f * u), Ink(0.5f));
-        Txt(rt, br, Gb(d.totalGb - d.freeGb) + L" gebruikt", Fmt(12.f * u, DWRITE_FONT_WEIGHT_NORMAL, 0), D2D1::RectF(tx, cy + 40.f * u, W - 8.f * u, cy + 58.f * u), Ink(0.5f));
+        Txt(rt, br, wh::Tr(L"van ") + Gb(d.totalGb), Fmt(12.f * u, DWRITE_FONT_WEIGHT_NORMAL, 0), D2D1::RectF(tx, cy + 22.f * u, W - 8.f * u, cy + 40.f * u), Ink(0.5f));
+        Txt(rt, br, Gb(d.totalGb - d.freeGb) + wh::Tr(L" gebruikt"), Fmt(12.f * u, DWRITE_FONT_WEIGHT_NORMAL, 0), D2D1::RectF(tx, cy + 40.f * u, W - 8.f * u, cy + 58.f * u), Ink(0.5f));
         return;
     }
     float rh = (H - 12.f * u) / (float)g_drives.size();
@@ -915,7 +915,7 @@ void DrawStorage(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, float W, floa
         const Drive& d = g_drives[i]; float y = 8.f * u + i * rh;
         wchar_t n[48]; swprintf(n, 48, L"%lc: %ls", d.letter, d.label.c_str());
         Txt(rt, br, n, Fmt(14.5f * u, DWRITE_FONT_WEIGHT_SEMI_BOLD, 0), D2D1::RectF(20.f * u, y + rh / 2 - 26.f * u, W * 0.62f, y + rh / 2 - 4.f * u), Ink(0.95f));
-        Txt(rt, br, Gb(d.freeGb) + L" vrij van " + Gb(d.totalGb), Fmt(12.f * u, DWRITE_FONT_WEIGHT_NORMAL, 2), D2D1::RectF(W * 0.35f, y + rh / 2 - 25.f * u, W - 20.f * u, y + rh / 2 - 4.f * u), Ink(0.55f));
+        Txt(rt, br, Gb(d.freeGb) + wh::Tr(L" vrij van ") + Gb(d.totalGb), Fmt(12.f * u, DWRITE_FONT_WEIGHT_NORMAL, 2), D2D1::RectF(W * 0.35f, y + rh / 2 - 25.f * u, W - 20.f * u, y + rh / 2 - 4.f * u), Ink(0.55f));
         Bar(rt, br, D2D1::RectF(20.f * u, y + rh / 2 + 4.f * u, W - 20.f * u, y + rh / 2 + 12.f * u), d.used, d.used > 0.9f ? D2D1::ColorF(1.f, 0.40f, 0.35f, 1.f) : Accent());
     }
 }
@@ -1168,11 +1168,11 @@ void LoadCfg() {
     g_cfg.desktopMenu = s.Bool(L"Behavior.DesktopMenu", true);
     { std::wstring ht = s.Str(L"Behavior.HoldTime", L"medium"); g_cfg.holdMs = ht == L"short" ? 400 : ht == L"long" ? 1100 : 700; }
     g_cfg.timerMin = std::clamp(s.Int(L"Timer.Minutes", 25), 1, 120);
-    g_cfg.cdName = s.Str(L"Countdown.Name", L"Vakantie"); g_cfg.cdDate = s.Str(L"Countdown.Date", L"2027-07-01");
+    g_cfg.cdName = s.Str(L"Countdown.Name", wh::Tr(L"Vakantie")); g_cfg.cdDate = s.Str(L"Countdown.Date", L"2027-07-01");
     g_cfg.cities = s.Str(L"World.Cities", L"Londen, New York, Tokio");
     g_cfg.h24 = s.Bool(L"Behavior.Use24h", true);
     g_cfg.secs = s.Bool(L"Behavior.ShowSeconds", false);
-    g_cfg.note = s.Str(L"Widgets.NoteText", L"Typ hier je notitie in de instellingen.");
+    g_cfg.note = s.Str(L"Widgets.NoteText", wh::Tr(L"Typ hier je notitie in de instellingen."));
 }
 
 // Creates/removes windows to match the settings and resizes them after a scale change.
@@ -1225,7 +1225,7 @@ void Sample() {
             ULARGE_INTEGER fr, tot, tf;
             if (GetDiskFreeSpaceExW(root, &fr, &tot, &tf) && tot.QuadPart) {
                 wchar_t lb[64] = L""; GetVolumeInformationW(root, lb, 64, nullptr, nullptr, nullptr, nullptr, 0);
-                g_drives.push_back({ root[0], 1.f - (float)((double)fr.QuadPart / (double)tot.QuadPart), (double)fr.QuadPart / 1073741824.0, (double)tot.QuadPart / 1073741824.0, lb[0] ? lb : L"Lokale schijf" });
+                g_drives.push_back({ root[0], 1.f - (float)((double)fr.QuadPart / (double)tot.QuadPart), (double)fr.QuadPart / 1073741824.0, (double)tot.QuadPart / 1073741824.0, lb[0] ? lb : wh::Tr(L"Lokale schijf") });
             }
         }
     }
@@ -1363,7 +1363,7 @@ void Paint(St& s, ID2D1DeviceContext* rt) {
         D2D1_RECT_F r = R(b ? BtnDone() : BtnEdit()); bool hov = s.hover == 100 + b;
         br->SetColor(b ? D2D1::ColorF(0.04f, 0.52f, 1.f, e) : D2D1::ColorF(1, 1, 1, (hov ? 0.16f : 0.09f) * e)); if (b && hov) br->SetColor(D2D1::ColorF(0.2f, 0.6f, 1.f, e));
         rt->FillRoundedRectangle({ r, 15.f * d, 15.f * d }, br);
-        br->SetColor(D2D1::ColorF(1, 1, 1, e)); const wchar_t* tx = b ? L"Klaar" : L"Verplaatsen"; if (btn) rt->DrawText(tx, (UINT32)wcslen(tx), btn, D2D1::RectF(r.left, r.top + 5.f * d, r.right, r.bottom), br);
+        br->SetColor(D2D1::ColorF(1, 1, 1, e)); const wchar_t* tx = b ? wh::Tr(L"Klaar") : wh::Tr(L"Verplaatsen"); if (btn) rt->DrawText(tx, (UINT32)wcslen(tx), btn, D2D1::RectF(r.left, r.top + 5.f * d, r.right, r.bottom), br);
     }
     g_forcePanel = true; g_cur = 1.f; bool oldEdit = g_edit; g_edit = false;
     for (int i = 0; i < T_COUNT; i++) {
@@ -1544,16 +1544,16 @@ LRESULT CALLBACK Proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
             POINT pt; GetCursorPos(&pt);
             using MI = wh::MenuItem;
             static const wchar_t* gl[4] = { L"S", L"M", L"L", L"XL" };
-            static const wchar_t* nm[4] = { L"Klein", L"Middel", L"Groot", L"Extra groot" };
+            static const wchar_t* nm[4] = { wh::Tr(L"Klein"), wh::Tr(L"Middel"), wh::Tr(L"Groot"), wh::Tr(L"Extra groot") };
             std::vector<MI> items = { MI::Header(kDef[w->type].name), MI::Sep() };
             for (int k = 0; k < 4; k++) items.push_back(MI::Make(10 + k, nm[k], gl[k], false, g_cfg.size[w->type] == k));
             items.push_back(MI::Sep());
-            if (w->type == T_TIMER) items.push_back(MI::Make(5, L"Timer resetten", L""));
-            if (g_cfg.hold && !g_edit) items.push_back(MI::Make(1, L"Verplaatsen / bewerken", L""));
-            items.push_back(MI::Make(2, L"Terug naar standaardplek", L""));
-            items.push_back(MI::Make(3, L"Widget verwijderen", L"", true));
+            if (w->type == T_TIMER) items.push_back(MI::Make(5, wh::Tr(L"Timer resetten"), L""));
+            if (g_cfg.hold && !g_edit) items.push_back(MI::Make(1, wh::Tr(L"Verplaatsen / bewerken"), L""));
+            items.push_back(MI::Make(2, wh::Tr(L"Terug naar standaardplek"), L""));
+            items.push_back(MI::Make(3, wh::Tr(L"Widget verwijderen"), L"", true));
             items.push_back(MI::Sep());
-            items.push_back(MI::Make(4, L"Widget-instellingen…", L""));
+            items.push_back(MI::Make(4, wh::Tr(L"Widget-instellingen…"), L""));
             g_menu = true;
             int cmd = wh::ShowMenu(h, pt, items, wh::MENU_BELOW);
             g_menu = false; g_editLast = gfx::Ms();

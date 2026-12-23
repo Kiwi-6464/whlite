@@ -2,6 +2,7 @@
 // and stops. Settings live in <root>\settings\<id>.txt (same file the settings window edits) and are reloaded
 // live when the file changes, so toggling something in the UI applies without a restart.
 #pragma once
+#include "lang.h"
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <shellapi.h>

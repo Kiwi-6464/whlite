@@ -1,0 +1,470 @@
+nl	en
+Je apps en vensters onderaan het scherm.	Your apps and windows at the bottom of the screen.
+Klok, muziek en snelkoppelingen bovenaan.	Clock, music and shortcuts at the top.
+Al je apps in een raster.	All your apps in a grid.
+Klok, kalender en meer op je bureaublad.	Clock, calendar and more on your desktop.
+Bewegende achtergrond, licht en snel.	A moving background, light and fast.
+Statistieken	Stats
+Snelheid en beelden per seconde in beeld.	Speed and frame rate on screen.
+Vensterranden	Window borders
+Haalt de rand rond vensters weg.	Removes the line around windows.
+Icoongrootte	Icon size
+Vergroting	Magnification
+Hoe groot het icoon onder de muis wordt. 100 zet vergroting uit.	How big the icon under the pointer gets. 100 turns magnification off.
+Bereik van de vergroting	Magnification range
+Hoever naast de muis icoontjes nog meegroeien (bij Groeien).	How far from the pointer icons still grow (with Grow).
+Soort vergroting	Magnification style
+Groeien: zoals op een Mac wordt de Dock breder. Ruimte maken: de buren gaan een beetje opzij en de Dock houdt zijn breedte.	Grow: the Dock gets wider, as on a Mac. Make room: the neighbours move aside a little and the Dock keeps its width.
+Ruimte tussen iconen	Space between icons
+Launchpad-icoon tonen	Show Launchpad icon
+Het eerste icoon in de Dock.	The first icon in the Dock.
+Snelle instellingen tonen	Show quick settings
+Icoon voor Wi-Fi, Bluetooth, volume en helderheid.	Icon for Wi-Fi, Bluetooth, volume and brightness.
+Sleep bestanden erop om ze weg te gooien.	Drop files on it to delete them.
+Muziek tonen	Show music
+Hoes, titel en artiest van wat er speelt (via de Dynamic Island). Klik om te pauzeren, rechtsklik voor vorige en volgende.	Cover, title and artist of what is playing (through the Dynamic Island). Click to pause, right-click for previous and next.
+Tijd en datum tonen	Show time and date
+Klik klapt een kalender uit.	Click to open a calendar.
+Batterij tonen	Show battery
+Alleen op een laptop. Klik toont verbruik en resterende tijd.	Laptops only. Click for power use and time left.
+Processor en geheugen tonen	Show processor and memory
+Klik toont de zwaarste programma's. Tegels verdwijnen vanzelf als er zoveel vensters open staan dat de iconen te klein zouden worden.	Click for the heaviest programs. Tiles disappear by themselves when so many windows are open that the icons would get too small.
+Weer: jouw stad	Weather: your city
+Leeg is geen weer. Alleen de naam van de stad gaat naar open-meteo.com.	Leave empty for no weather. Only the name of the city goes to open-meteo.com.
+Afronding	Corner radius
+Stipje onder draaiende apps	Dot under running apps
+Dock automatisch verbergen	Hide the Dock automatically
+Verschijnt weer als je de muis onderaan het scherm houdt.	Comes back when you move the pointer to the bottom of the screen.
+Windows-taakbalk	Windows taskbar
+De Dock vervangt de taakbalk. Verbergen voorkomt dat ze elkaar in de weg zitten.	The Dock replaces the taskbar. Hiding it keeps them out of each other's way.
+Vensters boven de Dock houden	Keep windows above the Dock
+Maximaliseren laat dan ruimte voor de Dock vrij.	Maximised windows then leave room for the Dock.
+Elk venster als eigen icoon	An icon for every window
+Meerdere vensters van één app staan naast elkaar in de Dock.	Several windows of one app stand side by side in the Dock.
+Verbergen in volledig scherm	Hide in full screen
+Voor games en video.	For games and video.
+Icoon laten stuiteren tijdens het starten	Bounce icon while starting
+Volume met scrollen	Scroll for volume
+Scroll boven een app om alleen het volume van die app te veranderen, boven snelle instellingen het volume van de pc.	Scroll over an app to change only its volume, or over quick settings for the volume of the PC.
+Spelmodus	Game mode
+Vult een game of video het scherm, dan slaapt de Dock: zuinigste stand van Windows en zijn geheugen terug.	When a game or video fills the screen the Dock sleeps: the most economical mode of Windows, and its memory is given back.
+Breedte (klein)	Width (closed)
+Hoogte (klein)	Height (closed)
+Grootte	Size
+Klein toont het hoogstnodige, groot de meeste info. Rechtsklikken op de Island kan ook.	Small shows the essentials, large shows the most. You can also right-click the Island.
+Breedte (geopend)	Width (open)
+Hoogte (geopend)	Height (open)
+Vorm	Shape
+Tegen de rand is zoals de notch van een MacBook.	Attached is like the notch of a MacBook.
+Afstand tot de bovenrand	Distance from the top
+Alleen bij de zwevende pil.	Only for the floating pill.
+Altijd tonen	Always visible
+Uit: verschijnt als je de bovenrand van het scherm raakt.	Off: appears when you touch the top edge of the screen.
+Openen als je erover gaat	Open on hover
+Uit: de Island opent met een klik.	Off: the Island opens with a click.
+Melding bij opladen	Tell me about charging
+Melding bij volumewijziging	Tell me about volume changes
+Melding bij nieuw nummer	Tell me about a new song
+Scrollen verandert het volume	Scrolling changes the volume
+Op de kleine pil. Als de pil open is wissel je met scrollen van pagina.	On the closed pill. When it is open, scrolling turns the page.
+24-uursklok	24-hour clock
+Actieve app tonen	Show active app
+Windows-toets opent de Launchpad	Windows key opens the Launchpad
+Een losse tik op de Windows-toets. Combinaties zoals Win+E werken gewoon.	A single tap on the Windows key. Combinations such as Win+E keep working.
+Kolommen	Columns
+Rijen	Rows
+Tonen	Show
+Ook te wisselen met Ctrl+Shift+F10, ook in een spel.	Also with Ctrl+Shift+F10, even in a game.
+Plaats op het scherm	Place on screen
+Verversen	Refresh
+Grafiekjes	Graphs
+Een kleine grafiek van de laatste minuut bij processor, videokaart en beelden per seconde.	A small graph of the last minute for processor, graphics card and frame rate.
+Balkjes per processorkern	Bars per processor core
+Belasting, kloksnelheid en temperatuur (als Windows die geeft).	Load, clock speed and temperature (if Windows provides it).
+Videokaart	Graphics card
+Belasting en geheugen.	Load and memory.
+Geheugen	Memory
+Netwerk	Network
+Schijf	Disk
+Batterij	Battery
+Beelden per seconde	Frame rate
+Van het venster dat vooraan staat (spellen die DirectX gebruiken).	Of the window in front (games that use DirectX).
+Bron	Source
+Wallpaper Engine: de wallpaper die je daar nu hebt gekozen. Verandert die in Wallpaper Engine, dan volgt whlite vanzelf.	Wallpaper Engine: the wallpaper you have chosen there. When it changes there, whlite follows.
+Eigen bestand	Your own file
+Volledig pad naar een video (mp4, webm, mkv, mov) of afbeelding.	Full path to a video (mp4, webm, mkv, mov) or picture.
+Passen op het scherm	Fit to screen
+0 is stil en zet het geluidsspoor helemaal uit, dat bespaart processortijd.	0 is silent and turns the sound track off completely, which saves processor time.
+Pauzeren als een venster het scherm bedekt	Pause when a window covers the screen
+Bij volledig scherm, een gemaximaliseerd venster of de Launchpad staat de video stil en kost niets.	With a full-screen or maximised window or the Launchpad the video stops and costs nothing.
+Pauzeren op batterij	Pause on battery
+Spaart stroom als de laptop niet aan de lader zit, maar dan staat de wallpaper stil.	Saves power when the laptop is unplugged, but the wallpaper stands still.
+Digitale klok	Digital clock
+Grote klok met de datum.	Large clock with the date.
+Analoge klok	Analog clock
+Kalender	Calendar
+Maandoverzicht met vandaag gemarkeerd.	The month, with today marked.
+Systeemmonitor	System monitor
+Processor, geheugen en schijf.	Processor, memory and disk.
+Ring met het percentage en of de laptop oplaadt.	Ring with the percentage and whether the laptop is charging.
+Notitie	Note
+Een kaartje met je eigen tekst.	A card with your own text.
+Aftellen	Countdown
+Aantal dagen tot een datum naar keuze.	Days until a date you choose.
+Focus-timer	Focus timer
+Tik op de widget om te starten of te pauzeren.	Tap the widget to start or pause.
+Wereldklok	World clock
+De tijd in andere steden.	The time in other cities.
+Netwerksnelheid	Network speed
+Download en upload met een grafiekje.	Download and upload with a graph.
+Voortgang van dag en jaar	Progress of day and year
+Ringen voor dag, week, maand en jaar.	Rings for day, week, month and year.
+Spreuk van de dag	Quote of the day
+Elke dag een andere.	A different one every day.
+Opslag	Storage
+Vrije ruimte op je schijven.	Free space on your disks.
+Claude-gebruik	Claude usage
+Je Claude Code-statistieken zoals in het dashboard: sessies, berichten, tokens, reeksen en activiteitskaart. Klik op de tabs en knoppen om te wisselen.	Your Claude Code numbers as in the dashboard: sessions, messages, tokens, streaks and activity map. Click the tabs and buttons to switch.
+Tekst van de notitie	Text of the note
+Waar tel je naartoe	What are you counting down to
+Datum	Date
+Duur van de timer	Length of the timer
+Steden	Cities
+Gescheiden door komma's, maximaal vier. Kies uit Amsterdam, Londen, Parijs, New York, Los Angeles, Chicago, Toronto, Tokio, Seoul, Beijing, Singapore, Sydney, Auckland, Dubai, Delhi, Moskou, Sao Paulo.	Separated by commas, four at most. Choose from Amsterdam, London, Paris, New York, Los Angeles, Chicago, Toronto, Tokyo, Seoul, Beijing, Singapore, Sydney, Auckland, Dubai, Delhi, Moscow, Sao Paulo.
+Ook te wisselen met rechtsklikken op de widget zelf.	You can also right-click the widget itself.
+Voortgang	Progress
+Raster	Grid
+Aan: een widget klikt bij het slepen vast op een raster en tegen de rand van het scherm. Tijdens het slepen zie je de rasterpunten.	On: while dragging, a widget snaps to a grid and to the edge of the screen. You see the grid while you drag.
+Rastergrootte	Grid size
+Vergrendeld tot je lang indrukt	Locked until you press and hold
+Aan: widgets staan vast. Houd een widget even ingedrukt, dan wiebelen ze en kun je ze slepen, verwijderen (rode knop) of van grootte veranderen. Klik ernaast of druk Esc om klaar te zijn. Uit: je kunt ze altijd direct slepen.	On: widgets are locked. Press and hold one until they wiggle, then drag, remove (red button) or resize them. Click beside them or press Esc when you are done. Off: you can always drag them.
+Widgetgalerij openen met lang indrukken	Press and hold opens the widget gallery
+Houd een lege plek op het bureaublad ingedrukt: een overzicht met alle widgets verschijnt, waar je ze met één tik toevoegt of weghaalt.	Press and hold an empty spot on the desktop: all widgets appear, and one tap adds or removes them.
+Hoe lang indrukken	How long to press
+Seconden tonen	Show seconds
+Ook speciale vensters	Special windows too
+Zoals dialoogvensters.	Such as dialog boxes.
+Uiterlijk	Look
+Tegels in de Dock	Tiles in the Dock
+Muziek	Music
+Tijd	Time
+Processor en geheugen	Processor and memory
+Gedrag	Behaviour
+Iconen	Icons
+Vensters en taakbalk	Windows and taskbar
+Meldingen	Notifications
+Wat je ziet	What you see
+Klik met rechts op een app in de Launchpad om die vast te maken.	Right-click an app in the Launchpad to pin it.
+Op je bureaublad	On your desktop
+Systeem	System
+Spreuk	Quote
+Houd een widget even ingedrukt om die te verplaatsen. Met rechtsklikken kies je de grootte.	Press and hold a widget to move it. Right-click to choose its size.
+Geluid en stroom	Sound and power
+Eigen video of afbeelding	Your own video or picture
+Vensters	Windows
+Groeien	Grow
+Ruimte maken	Make room
+Verbergen	Hide
+Laten staan	Leave it
+Tegen de rand	Attached
+Zwevend	Floating
+Klein	Small
+Middel	Medium
+Groot	Large
+Vullen	Fill
+Passend	Fit
+Uitrekken	Stretch
+Linksboven	Top left
+Rechtsboven	Top right
+Linksonder	Bottom left
+Rechtsonder	Bottom right
+2 keer per seconde	Twice a second
+Elke seconde	Every second
+Elke 2 seconden	Every 2 seconds
+Overzicht	Overview
+Uit	Off
+Aan	On
+Alles is opgeslagen	Everything is saved
+Opslaan…	Saving…
+Niet opgeslagen	Not saved
+Opslaan lukte niet. Open de instellingen opnieuw via het whlite-icoon in het systeemvak.	Saving failed. Open the settings again from the whlite icon in the system tray.
+Verbinding met whlite verbroken. Sluit dit venster en open de instellingen opnieuw via het whlite-icoon in het systeemvak.	Lost the connection to whlite. Close this window and open the settings again from the whlite icon in the system tray.
+Zoek een instelling	Search settings
+Onderdelen	Parts
+Ongedaan maken	Undo
+Kies je wallpaper	Choose your wallpaper
+Volg Wallpaper Engine	Follow Wallpaper Engine
+Geen gedownloade Wallpaper Engine-wallpapers gevonden. Download ze in Wallpaper Engine (Steam Workshop), dan staan ze hier.	No downloaded Wallpaper Engine wallpapers found. Download them in Wallpaper Engine (Steam Workshop) and they will be here.
+Sommige wallpapers (web en programma) kunnen hier niet afspelen. Scenes worden als stilstaand beeld getoond.	Some wallpapers (web and program) cannot play here. Scenes are shown as a still picture.
+Bijvoorbeeld Gent	For example Ghent
+Kies hieronder je eerste widget	Choose your first widget below
+Zoeken	Search
+{0} gevonden voor "{1}"	{0} found for "{1}"
+Niets gevonden voor "{1}". Probeer een ander woord, zoals "geluid" of "grootte".	Nothing found for "{1}". Try another word, such as "sound" or "size".
+{0} gebruiken	Use {0}
+{0} staat uit	{0} is off
+Het gebruikt nu geen geheugen. Je instellingen blijven bewaard.	It uses no memory now. Your settings are kept.
+Aanzetten	Turn on
+Voorbeeld van {0}	Preview of {0}
+Standaardinstellingen gebruiken	Use default settings
+Zet dit uit om alles zelf in te stellen.	Turn this off to set everything yourself.
+Teruggezet naar de standaard	Back to the defaults
+Wat je het vaakst aanpast staat hier. Alles werkt meteen.	What you change most is right here. Everything works at once.
+Populair	Popular
+Recente wallpapers	Recent wallpapers
+Verbonden met Wallpaper Engine	Connected to Wallpaper Engine
++ Eigen bestand	+ Your own file
+Toon alle {0} wallpapers	Show all {0} wallpapers
+Toon minder	Show less
+Alle instellingen ›	All settings ›
+Aan en uit	On and off
+Automatisch verbergen	Hide automatically
+Opstarten, taal en afsluiten.	Startup, language and quit.
+Taal	Language
+De taal van whlite. Systeemtaal volgt Windows; een taal die er nog niet is, wordt Engels.	The language of whlite. System language follows Windows; a language that is not there yet becomes English.
+Systeemtaal	System language
+Tekstgrootte	Text size
+Van dit venster.	Of this window.
+Normaal	Normal
+Extra groot	Extra large
+Starten met Windows	Start with Windows
+De eerste keer vraagt Windows toestemming.	Windows asks for permission the first time.
+Verkenner herstarten	Restart Explorer
+Helpt als de taakbalk raar doet.	Helps when the taskbar acts up.
+Verkenner wordt herstart	Restarting Explorer
+Herstarten	Restart
+whlite afsluiten	Quit whlite
+Alles stopt en de Windows-taakbalk komt terug.	Everything stops and the Windows taskbar comes back.
+Afsluiten	Quit
+Kon de instellingen niet laden: 	Could not load the settings: 
+Helder	Clear
+Licht bewolkt	Partly cloudy
+Bewolkt	Cloudy
+Mist	Fog
+Motregen	Drizzle
+Regen	Rain
+Sneeuw	Snow
+Buien	Showers
+Sneeuwbuien	Snow showers
+Onweer	Thunderstorm
+Speelt	Playing
+Gepauzeerd	Paused
+Processor %d%%  ·  geheugen %.1f van %.0f GB	Processor %d%%  ·  memory %.1f of %.0f GB
+Batterij vol	Battery full
+Batterij %d%%, laadt op	Battery %d%%, charging
+Batterij %d%%, nog %lu u %02lu min	Battery %d%%, %lu h %02lu min left
+Batterij %d%%	Battery %d%%
+Loslaten om te verwijderen	Release to remove
+Geen geluid van deze app	No sound from this app
+Snelle instellingen	Quick settings
+Prullenbak	Recycle Bin
+Vorige	Previous
+Pauzeren	Pause
+Afspelen	Play
+Volgende	Next
+Niet meer tonen	Do not show again
+Dock-instellingen…	Dock settings…
+Openen	Open
+Prullenbak legen	Empty Recycle Bin
+Dock uitzetten	Turn off the Dock
+(venster)	(window)
+Nieuw venster	New window
+Verwijder uit Dock	Remove from Dock
+Houd in Dock	Keep in Dock
+Stop	Quit
+Gedempt	Muted
+Er speelt niets	Nothing is playing
+Start muziek of een video; het verschijnt hier.	Play music or a video and it appears here.
+Onbekend nummer	Unknown song
+MA	MO
+DI	TU
+WO	WE
+DO	TH
+VR	FR
+ZA	SA
+ZO	SU
+Bestanden	Files
+Instellingen	Settings
+Klembord	Clipboard
+Rekenen	Calculator
+Vergrendel	Lock
+Schijf  %d%%	Disk  %d%%
+Oplader · %d%%	Charger · %d%%
+Batterij · %d%%	Battery · %d%%
+Oplader aangesloten	Charger connected
+Oplader losgekoppeld	Charger disconnected
+Island-instellingen…	Island settings…
+Meest gebruikt	Most used
+Alle apps	All apps
+Toevoegen aan Launchpad	Add to Launchpad
+Slaapstand	Sleep
+Opnieuw opstarten	Restart
+Vergrendelen	Lock
+Afmelden	Sign out
+Geen apps gevonden	No apps found
+Map	Folder
+Map 	Folder 
+Als administrator uitvoeren	Run as administrator
+Uit map halen	Take out of folder
+Naam wijzigen	Rename
+Map opheffen	Dissolve folder
+Losmaken van Launchpad	Unpin from Launchpad
+Vastmaken aan Launchpad	Pin to Launchpad
+Toevoegen aan Meest gebruikt	Add to Most used
+Verwijderen uit Meest gebruikt	Remove from Most used
+Weer tonen in Launchpad	Show in Launchpad again
+Verbergen (alleen via zoeken)	Hide (search only)
+Verwijderen uit Launchpad	Remove from Launchpad
+  laadt	  charging
+Schijf C:	Disk C:
+Geen batterij	No battery
+Aan het opladen	Charging
+Op batterij	On battery
+Stel een datum in	Set a date
+Vandaag!	Today!
+dag te gaan	day to go
+dagen te gaan	days to go
+dag geleden	day ago
+dagen geleden	days ago
+Klaar! Tik om te resetten	Done! Tap to reset
+Tik om te pauzeren	Tap to pause
+Gepauzeerd, tik om verder te gaan	Paused, tap to continue
+Tik om te starten	Tap to start
+Kies steden in de instellingen	Choose cities in the settings
+Vandaag	Today
+Morgen	Tomorrow
+Gisteren	Yesterday
+Dag	Day
+Maand	Month
+Jaar	Year
+Kleine stappen brengen je ook ver.	Small steps take you far too.
+Begin waar je staat, gebruik wat je hebt.	Start where you are, use what you have.
+Rust is ook vooruitgang.	Rest is progress too.
+Doe vandaag iets waar je morgen blij mee bent.	Do something today that tomorrow will thank you for.
+Wie niet waagt, die niet wint.	Nothing ventured, nothing gained.
+Alles begint met een eerste keer.	Everything starts with a first time.
+Een goede dag begint met een goed idee.	A good day starts with a good idea.
+Focus op wat je kunt veranderen.	Focus on what you can change.
+Fouten maken is leren in actie.	Mistakes are learning in action.
+Geduld is de sleutel tot bijna alles.	Patience is the key to almost everything.
+Even doorbijten, het wordt al lichter.	Hang on, it is getting lighter.
+Wat je aandacht geeft, groeit.	What you give attention grows.
+Elke expert was ooit beginner.	Every expert was once a beginner.
+Maak het eerst werkend, dan mooi.	Make it work first, then make it beautiful.
+Je bent verder dan je denkt.	You are further than you think.
+van 	of 
+ gebruikt	 used
+ vrij van 	 free of 
+Vakantie	Holiday
+Typ hier je notitie in de instellingen.	Type your note in the settings.
+Lokale schijf	Local disk
+Klaar	Done
+Verplaatsen	Move
+Timer resetten	Reset timer
+Verplaatsen / bewerken	Move / edit
+Terug naar standaardplek	Back to its default place
+Widget verwijderen	Remove widget
+Widget-instellingen…	Widget settings…
+Geen antwoord: staat 	No answer: is 
+ aan en dichtbij?	 on and close by?
+Zet 	Turn on 
+ aan; het verbindt dan zelf	; it connects by itself
+Verbreken lukt niet voor 	Could not disconnect 
+Het apparaat is niet meer in de buurt	The device is no longer nearby
+Koppelen met 	Pairing with 
+Typ op 	Type on 
+Zelfde code op het apparaat? 	Same code on the device? 
+  ·  klik = ja	  ·  click = yes
+ in koppelstand?	 in pairing mode?
+Koppelen geweigerd. Probeer het via Windows	Pairing refused. Try it in Windows
+Koppelen lukt niet: zet 	Pairing failed: put 
+ in koppelstand	 in pairing mode
+Verbinden met ... 	Connecting to ... 
+Verbinden mislukt	Connection failed
+Verbinden met 	Connecting to 
+Dit netwerk lukt hier niet: open het in Windows	This network does not work here: open it in Windows
+Het wachtwoord klopt niet. Probeer het opnieuw	Wrong password. Try again
+Geen verbinding: te zwak signaal of geen antwoord	No connection: weak signal or no answer
+Donkere modus	Dark mode
+Vliegtuigstand	Airplane mode
+Nachtlicht	Night light
+Knippen	Snip
+Projecteren	Project
+zoeken…	searching…
+Wi-Fi staat uit	Wi-Fi is off
+Bluetooth staat uit	Bluetooth is off
+Niet beschikbaar op deze pc	Not available on this PC
+Netwerken zoeken…	Searching for networks…
+Geen netwerken gevonden	No networks found
+Apparaten zoeken…	Searching for devices…
+Niets gevonden. Zet je apparaat in koppelstand	Nothing found. Put your device in pairing mode
+Verbinding verbreken…	Disconnecting…
+Verbinden…	Connecting…
+Verbonden	Connected
+Bedrijfsnetwerk	Work network
+Wachtwoord klopt niet meer	Password no longer right
+Opgeslagen	Saved
+Beveiligd	Secured
+Open netwerk	Open network
+Koppelen…	Pairing…
+Gekoppeld	Paired
+Nieuw in de buurt	New nearby
+Bezig…	Busy…
+Verbreken	Disconnect
+In Windows	In Windows
+Verbinden	Connect
+Koppelen	Pair
+Wachtwoord	Password
+Maakt zelf verbinding	Connects by itself
+Meer Wi-Fi-instellingen	More Wi-Fi settings
+Meer Bluetooth-instellingen	More Bluetooth settings
+Niet aanwezig	Not present
+Beeldscherm	Display
+Geluid	Sound
+Geen	None
+Het wachtwoord is minstens 8 tekens	The password has at least 8 characters
+Instellingen…	Settings…
+Herstart shell (instellingen toepassen)	Restart shell (apply settings)
+Debug-log (vanaf volgende herstart)	Debug log (from the next restart)
+Start met Windows	Start with Windows
+Open map	Open folder
+Afsluiten (mods uitladen)	Quit (unload mods)
+Zondag	Sunday
+Maandag	Monday
+Dinsdag	Tuesday
+Woensdag	Wednesday
+Donderdag	Thursday
+Vrijdag	Friday
+Zaterdag	Saturday
+ma	Mo
+di	Tu
+wo	We
+do	Th
+vr	Fr
+za	Sa
+zo	Su
+Londen	London
+Parijs	Paris
+Tokio	Tokyo
+Moskou	Moscow
+%.0f van %.0f Wh	%.0f of %.0f Wh
+%lu u %02lu min	%lu h %02lu min
+Energie-instellingen	Power settings
+Kans op regen	Chance of rain
+Laadt met	Charging at
+Laadt op	Charging
+Meeste geheugen	Most memory
+Meldingen van Windows	Windows notifications
+Nog te gebruiken	Time left
+Op netstroom	On mains power
+Taakbeheer openen	Open Task Manager
+Vernieuwen	Refresh
+Voelt als %d°   ·   vandaag %d° tot %d°	Feels like %d°   ·   today %d° to %d°
+aan de lader	plugged in
+wordt berekend	being worked out
+%ls: %ls, voelt als %d°, vandaag %d° tot %d°	%ls: %ls, feels like %d°, today %d° to %d°
+Geen Windhawk-instellingen gevonden in het register.	No Windhawk settings found in the registry.
+Mod-DLL niet gevonden, overgeslagen.	Mod DLL not found, skipped.
+%d mods geïmporteerd naar %s.	%d mods imported to %s.
+windhawk.dll naast whlite.exe ontbreekt.	windhawk.dll is missing next to whlite.exe.
+Vochtigheid	Humidity

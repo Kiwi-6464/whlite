@@ -232,8 +232,8 @@ float g_grow, g_growT, g_growV;         // 0 compact, 1 expanded
 float g_evW, g_evV;                     // extra width of the compact pill (px)
 bool g_ticking, g_slowTimer;
 int g_page;
-float g_pageAnim, g_pageV;      // the pages lie in a ring: g_page is the one g_scroll (where the wheel wants to be) is at
-float g_scroll, g_scrollFrom; ULONGLONG g_wheelAt;
+float g_pageAnim, g_pageV;      // the page you are on, where the picture is while it slides, and how fast
+float g_scroll;
 bool g_dragVol, g_dragSeek;
 RECT g_gear, g_volRect, g_seekRect, g_muteRect, g_dot[kPages], g_btn[4];
 float g_cpu, g_ram, g_disk;
@@ -406,7 +406,7 @@ void PollVolume() {
     if (FAILED(g_vol->GetMasterVolumeLevelScalar(&v)) || FAILED(g_vol->GetMute(&mute))) { g_vol->Release(); g_vol = nullptr; return; }
     if (g_volKnown >= 0 && g_cfg.volume && (fabsf(v - g_volKnown) > 0.004f || mute != g_muteKnown)) {
         wchar_t b[48];
-        if (mute) wcscpy(b, L"Gedempt"); else swprintf(b, 48, L"Volume %d%%", (int)(v * 100.f + 0.5f));
+        if (mute) wcscpy(b, wh::Tr(L"Gedempt")); else swprintf(b, 48, L"Volume %d%%", (int)(v * 100.f + 0.5f));
         Pop(b, 1600);
     }
     g_volKnown = v; g_muteKnown = mute;
@@ -586,14 +586,14 @@ void DrawMusic(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, const Shape& s,
     float pad = Px(20.f);
     if (!g_v.has) {
         Text(rt, br, L"\uE8D6", g_fl, L, s.t + Px(40.f), R, s.t + Px(66.f), 0.35f * a, DWRITE_TEXT_ALIGNMENT_CENTER);
-        Text(rt, br, L"Er speelt niets", g_small, L, s.t + Px(68.f), R, s.t + Px(92.f), 0.55f * a, DWRITE_TEXT_ALIGNMENT_CENTER);
-        Text(rt, br, L"Start muziek of een video; het verschijnt hier.", g_tiny, L, s.t + Px(92.f), R, s.t + Px(112.f), 0.35f * a, DWRITE_TEXT_ALIGNMENT_CENTER);
+        Text(rt, br, wh::Tr(L"Er speelt niets"), g_small, L, s.t + Px(68.f), R, s.t + Px(92.f), 0.55f * a, DWRITE_TEXT_ALIGNMENT_CENTER);
+        Text(rt, br, wh::Tr(L"Start muziek of een video; het verschijnt hier."), g_tiny, L, s.t + Px(92.f), R, s.t + Px(112.f), 0.35f * a, DWRITE_TEXT_ALIGNMENT_CENTER);
         return;
     }
     float art = Px(74.f), ax = L + pad, ay = s.t + Px(18.f);
     Cover(rt, br, D2D1::RectF(ax, ay, ax + art, ay + art), Px(12.f), a);
     float tx = ax + art + Px(14.f), tr = R - pad - Px(28.f);
-    Text(rt, br, g_v.title.empty() ? L"Onbekend nummer" : g_v.title, g_title, tx, ay + Px(8.f), tr, ay + Px(32.f), a);
+    Text(rt, br, g_v.title.empty() ? wh::Tr(L"Onbekend nummer") : g_v.title, g_title, tx, ay + Px(8.f), tr, ay + Px(32.f), a);
     Text(rt, br, g_v.artist, g_small, tx, ay + Px(32.f), tr, ay + Px(54.f), 0.6f * a);
     Equalizer(rt, br, R - pad - Px(17.f), ay + Px(14.f), Px(15.f), 0.95f * a);
     // progress
@@ -653,7 +653,7 @@ void DrawHome(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, const Shape& s, 
         bool lo = lv == 0; float art = Px(lo ? 50.f : 66.f), ay = top + Px(lo ? 14.f : 18.f);
         Cover(rt, br, D2D1::RectF(cx0, ay, cx0 + art, ay + art), Px(11.f), a);
         float tx = cx0 + art + Px(12.f);
-        Text(rt, br, g_v.title.empty() ? L"Onbekend nummer" : g_v.title, g_title, tx, ay + Px(lo ? 0.f : 6.f), cx1 - Px(22.f), ay + Px(lo ? 24.f : 30.f), a);
+        Text(rt, br, g_v.title.empty() ? wh::Tr(L"Onbekend nummer") : g_v.title, g_title, tx, ay + Px(lo ? 0.f : 6.f), cx1 - Px(22.f), ay + Px(lo ? 24.f : 30.f), a);
         Text(rt, br, g_v.artist, g_small, tx, ay + Px(lo ? 24.f : 30.f), cx1 - Px(22.f), ay + Px(lo ? 46.f : 52.f), 0.6f * a);
         Equalizer(rt, br, cx1 - Px(15.f), ay + Px(14.f), Px(14.f), 0.95f * a);
         double pos = MediaPos(); float frac = g_v.dur > 0 ? (float)(pos / g_v.dur) : 0.f;
@@ -692,7 +692,7 @@ void DrawHome(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, const Shape& s, 
     if (hasBat) { wchar_t b[16]; swprintf(b, 16, L"   %d%%", sp.BatteryLifePercent); right += b; }
     if (g_v.has) Text(rt, br, right, g_small, x1 - Px(130.f), top, x1, top + Px(22.f), 0.6f * a, DWRITE_TEXT_ALIGNMENT_TRAILING);
     {
-        static const wchar_t* dn[7] = { L"MA", L"DI", L"WO", L"DO", L"VR", L"ZA", L"ZO" };
+        static const wchar_t* dn[7] = { wh::Tr(L"MA"), wh::Tr(L"DI"), wh::Tr(L"WO"), wh::Tr(L"DO"), wh::Tr(L"VR"), wh::Tr(L"ZA"), wh::Tr(L"ZO") };
         FILETIME ft; SystemTimeToFileTime(&t, &ft);
         int mon = (t.wDayOfWeek + 6) % 7;
         float cw = (x1 - xr) / 7.f, sy = top + Px(36.f);
@@ -711,7 +711,7 @@ void DrawHome(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, const Shape& s, 
     }
     // ---- shortcut tiles
     static const wchar_t* ic[8] = { L"", L"", L"", L"", L"", L"", L"", L"" };
-    static const wchar_t* nm[8] = { L"Bestanden", L"Instellingen", L"Screenshot", L"Klembord", L"Netwerk", L"Vensters", L"Rekenen", L"Vergrendel" };
+    static const wchar_t* nm[8] = { wh::Tr(L"Bestanden"), wh::Tr(L"Instellingen"), L"Screenshot", wh::Tr(L"Klembord"), wh::Tr(L"Netwerk"), wh::Tr(L"Vensters"), wh::Tr(L"Rekenen"), wh::Tr(L"Vergrendel") };
     POINT cp; GetCursorPos(&cp); ScreenToClient(g_win, &cp);
     int cols = lv == 0 ? 2 : 4, cnt = cols * 2;
     float gap = Px(10.f), tw = (x1 - xr - (cols - 1) * gap) / cols, ty0 = lv == 0 ? top : top + Px(lv == 1 ? 90.f : 96.f), tb = lv >= 2 ? bot - Px(46.f) : bot, th = (tb - ty0 - gap) / 2.f;
@@ -728,37 +728,44 @@ void DrawHome(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, const Shape& s, 
     if (lv >= 2) {   // large: live numbers under the tiles
         float sy = bot - Px(34.f);
         Card(rt, br, D2D1::RectF(xr, sy, x1, bot), Px(12.f), 0.07f * a);
-        wchar_t st[3][32]; swprintf(st[0], 32, L"CPU  %d%%", (int)(g_cpu * 100.f + 0.5f)); swprintf(st[1], 32, L"RAM  %d%%", (int)(g_ram * 100.f + 0.5f)); swprintf(st[2], 32, L"Schijf  %d%%", (int)(g_disk * 100.f + 0.5f));
+        wchar_t st[3][32]; swprintf(st[0], 32, L"CPU  %d%%", (int)(g_cpu * 100.f + 0.5f)); swprintf(st[1], 32, L"RAM  %d%%", (int)(g_ram * 100.f + 0.5f)); swprintf(st[2], 32, wh::Tr(L"Schijf  %d%%"), (int)(g_disk * 100.f + 0.5f));
         float cw = (x1 - xr) / 3.f;
         for (int i = 0; i < 3; i++) Text(rt, br, st[i], g_small, xr + cw * i, sy, xr + cw * (i + 1), bot, 0.75f * a, DWRITE_TEXT_ALIGNMENT_CENTER);
     }
 }
 
-void DrawSystem(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, const Shape& s, float L, float R, float a) {
-    struct Item { const wchar_t* name; float v; D2D1_COLOR_F c; } items[3] = {
-        { L"CPU", g_cpu, g_cpu > 0.85f ? D2D1::ColorF(1.f, 0.35f, 0.3f) : D2D1::ColorF(0.35f, 0.78f, 1.f) },
-        { L"RAM", g_ram, g_ram > 0.9f ? D2D1::ColorF(1.f, 0.35f, 0.3f) : D2D1::ColorF(0.72f, 0.52f, 1.f) },
-        { L"Schijf", g_disk, g_disk > 0.92f ? D2D1::ColorF(1.f, 0.35f, 0.3f) : D2D1::ColorF(1.f, 0.78f, 0.3f) } };
-    float W = R - L, cy = s.t + Px(56.f);
+float CpuTemp() {   // in degrees, 0 when Windows does not tell
+    static struct Q { HMODULE m = LoadLibraryW(L"pdh.dll"); HANDLE q = nullptr, c = nullptr; LONG(WINAPI* collect)(HANDLE) = nullptr; LONG(WINAPI* get)(HANDLE, DWORD, DWORD*, DWORD*, void*) = nullptr;
+        Q() { if (!m) return; auto open = (LONG(WINAPI*)(LPCWSTR, DWORD_PTR, HANDLE*))GetProcAddress(m, "PdhOpenQueryW"); auto add = (LONG(WINAPI*)(HANDLE, LPCWSTR, DWORD_PTR, HANDLE*))GetProcAddress(m, "PdhAddEnglishCounterW");
+            collect = (decltype(collect))GetProcAddress(m, "PdhCollectQueryData"); get = (decltype(get))GetProcAddress(m, "PdhGetFormattedCounterArrayW"); if (!open || !add || !collect || !get || open(nullptr, 0, &q) || add(q, L"\\Thermal Zone Information(*)\\Temperature", 0, &c)) q = nullptr; } } p;
+    static ULONGLONG at = 0; static float deg = 0; if (!p.q || (at && gfx::Ms() - at < 1500)) return deg;
+    at = gfx::Ms(); struct Item { LPWSTR name; DWORD status; double v; }; DWORD size = 0, n = 0; if (p.collect(p.q)) return deg;
+    p.get(p.c, 0x200, &size, &n, nullptr); std::vector<BYTE> b(size); if (size && !p.get(p.c, 0x200, &size, &n, b.data())) { double mx = 0; for (DWORD i = 0; i < n; i++) mx = std::max(mx, ((Item*)b.data())[i].v); if (mx > 200) deg = (float)(mx - 273.15); }
+    return deg;
+}
+
+void DrawSystem(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, const Shape& s, float L, float R, float a) {   // a bar for each, with the numbers that belong to it
+    wchar_t v[3][48]; MEMORYSTATUSEX ms = { sizeof(ms) }; GlobalMemoryStatusEx(&ms); ULARGE_INTEGER fr = {}, all = {}; GetDiskFreeSpaceExW(L"C:\\", nullptr, &all, &fr); const double G = 1073741824.0; float deg = CpuTemp();
+    if (deg > 0) swprintf(v[0], 48, L"%d%%   %.0f\u00B0C", (int)(g_cpu * 100.f + 0.5f), deg); else swprintf(v[0], 48, L"%d%%", (int)(g_cpu * 100.f + 0.5f));
+    swprintf(v[1], 48, L"%.1f / %.0f GB", (ms.ullTotalPhys - ms.ullAvailPhys) / G, ms.ullTotalPhys / G); swprintf(v[2], 48, L"%.0f / %.0f GB", (all.QuadPart - fr.QuadPart) / G, all.QuadPart / G);
+    const D2D1_COLOR_F red = D2D1::ColorF(1.f, 0.35f, 0.3f);
+    struct Item { const wchar_t* name; float v; D2D1_COLOR_F c; } items[3] = { { L"CPU", g_cpu, g_cpu > 0.85f ? red : D2D1::ColorF(0.35f, 0.68f, 1.f) }, { L"RAM", g_ram, g_ram > 0.9f ? red : D2D1::ColorF(0.72f, 0.52f, 1.f) }, { wh::Tr(L"Schijf"), g_disk, g_disk > 0.92f ? red : D2D1::ColorF(1.f, 0.72f, 0.25f) } };
+    float x0 = L + Px(28.f), x1 = R - Px(28.f);
     for (int i = 0; i < 3; i++) {
-        float cx = L + W * (0.2f + 0.3f * i);
-        Ring(rt, br, cx, cy, Px(27.f), Px(5.f), items[i].v, items[i].c, a);
-        wchar_t p[8]; swprintf(p, 8, L"%d", (int)(items[i].v * 100.f + 0.5f));
-        Text(rt, br, p, g_title, cx - Px(24.f), cy - Px(12.f), cx + Px(24.f), cy + Px(12.f), a, DWRITE_TEXT_ALIGNMENT_CENTER);
-        Text(rt, br, items[i].name, g_tiny, cx - Px(40.f), cy + Px(31.f), cx + Px(40.f), cy + Px(49.f), 0.55f * a, DWRITE_TEXT_ALIGNMENT_CENTER);
+        float y = s.t + Px(16.f + 37.f * i);
+        Text(rt, br, items[i].name, g_small, x0, y, x0 + Px(90.f), y + Px(22.f), 0.7f * a); Text(rt, br, v[i], g_small, x0 + Px(90.f), y, x1, y + Px(22.f), a, DWRITE_TEXT_ALIGNMENT_TRAILING);
+        Bar(rt, br, x0, x1, y + Px(23.f), Px(6.f), items[i].v, items[i].c, a);
     }
-    br->SetColor(Ink(0.10f * a));
-    rt->FillRectangle(D2D1::RectF(L + Px(24.f), s.t + Px(122.f), R - Px(24.f), s.t + Px(123.f)), br);
     float y = s.t + Px(130.f);
-    Text(rt, br, L"\u2193  " + Rate(g_netDown), g_small, L + Px(24.f), y, L + W * 0.5f, y + Px(26.f), 0.85f * a);
-    Text(rt, br, L"\u2191  " + Rate(g_netUp), g_small, L + W * 0.5f, y, R - Px(24.f), y + Px(26.f), 0.85f * a, DWRITE_TEXT_ALIGNMENT_TRAILING);
+    Text(rt, br, L"\u2193  " + Rate(g_netDown), g_small, x0, y, (x0 + x1) / 2, y + Px(26.f), 0.85f * a);
+    Text(rt, br, L"\u2191  " + Rate(g_netUp), g_small, (x0 + x1) / 2, y, x1, y + Px(26.f), 0.85f * a, DWRITE_TEXT_ALIGNMENT_TRAILING);
 }
 
 void DrawVolume(ID2D1DeviceContext* rt, ID2D1SolidColorBrush* br, const Shape& s, float L, float R, float a, bool cur) {
     float pad = Px(28.f);
     float v = 0; BOOL mute = FALSE;
     if (VolInit()) { g_vol->GetMasterVolumeLevelScalar(&v); g_vol->GetMute(&mute); }
-    wchar_t p[16]; swprintf(p, 16, mute ? L"Gedempt" : L"%d%%", (int)(v * 100.f + 0.5f));
+    wchar_t p[16]; swprintf(p, 16, mute ? wh::Tr(L"Gedempt") : L"%d%%", (int)(v * 100.f + 0.5f));
     Text(rt, br, p, g_huge, L, s.t + Px(22.f), R, s.t + Px(80.f), a, DWRITE_TEXT_ALIGNMENT_CENTER);
     float y = s.t + Px(120.f), x0 = L + pad + Px(38.f), x1 = R - pad - Px(38.f);
     Text(rt, br, mute ? L"\uE74F" : L"\uE993", g_fl, L + pad - Px(4.f), y - Px(12.f), L + pad + Px(24.f), y + Px(12.f), 0.9f * a, DWRITE_TEXT_ALIGNMENT_CENTER);
@@ -813,7 +820,7 @@ void Paint(ID2D1DeviceContext* rt) {
             float contentW = s.r - s.l;
             rt->PushAxisAlignedClip(D2D1::RectF(s.l + Px(4.f), s.t, s.r - Px(4.f), s.b), D2D1_ANTIALIAS_MODE_ALIASED);
             for (int pg = 0; pg < kPages; pg++) {
-                float d = pg - g_pageAnim; d -= kPages * std::round(d / kPages); float off = d * contentW;
+                float d = pg - g_pageAnim, off = d * contentW;
                 if (std::fabs(off) >= contentW) continue;
                 float pa = a * (1.f - std::min(1.f, std::fabs(d)));
                 float L = s.l + off, R = s.r + off;
@@ -897,8 +904,7 @@ bool AtTopEdge(const POINT& p) {
     return p.y <= g_mon.top + 2 && fabsf(p.x - cx) <= std::max(Px(220.f), Px((float)g_cfg.w) * 1.2f);
 }
 
-int PageAt(float x) { int i = (int)std::lround(x) % kPages; return i < 0 ? i + kPages : i; }
-void GoTo(float x) { g_scroll = g_scrollFrom = x; g_page = PageAt(x); }
+void GoTo(int page) { g_page = page; g_scroll = (float)page; }
 
 void Frame() {
     g_pacer.Ack();
@@ -911,10 +917,7 @@ void Frame() {
     g_peekT = (g_cfg.always || event || onPill || AtTopEdge(p)) ? 1.f : 0.f;
     if (!onPill) g_clickOpen = false;
     g_growT = ((g_cfg.expand || g_clickOpen) && onPill) ? 1.f : 0.f;
-    if (g_growT == 0.f && g_grow < 0.05f) { g_page = 0; g_scroll = g_scrollFrom = g_pageAnim = g_pageV = 0.f; }   // closed: next time it opens on the home page
-    if (g_scroll != g_scrollFrom && now - g_wheelAt > 140) {   // the wheel or touchpad came to rest: on to the page it was heading for
-        float d = g_scroll - g_scrollFrom; GoTo(g_scrollFrom + std::copysign(std::ceil(std::max(0.f, std::fabs(d) - 0.25f)), d));
-    }
+    if (g_growT == 0.f && g_grow < 0.05f) { g_page = 0; g_scroll = g_pageAnim = g_pageV = 0.f; }   // closed: next time it opens on the home page
     float wantEv = 0.f;
     if (event) wantEv = std::max(0.f, TextW(g_small, g_event) / g_dpi + (g_v.artWic ? 64.f : 44.f) - (float)g_cfg.w);
     else if (g_v.has && g_v.playing) wantEv = 76.f;
@@ -925,7 +928,7 @@ void Frame() {
     g_peek = std::clamp(g_peek, 0.f, 1.f); g_grow = std::clamp(g_grow, 0.f, 1.f);
     if (g_grow > 0.3f && (now - g_statTick) >= 1000) SampleStats();
     Render();
-    bool settled = g_peek == g_peekT && g_peekV == 0.f && g_grow == g_growT && g_growV == 0.f && g_evW == wantEv && g_evV == 0.f && g_scroll == g_scrollFrom && g_pageAnim == g_scroll && g_pageV == 0.f && !g_behind.Fading();
+    bool settled = g_peek == g_peekT && g_peekV == 0.f && g_grow == g_growT && g_growV == 0.f && g_evW == wantEv && g_evV == 0.f && g_pageAnim == g_scroll && g_pageV == 0.f && !g_behind.Fading();
     if (!settled) { wh::Awake(); g_slowTimer = false; if (g_pacer.Start(g_win, kFrame)) KillTimer(g_win, kFrame); }
     else if (g_peek == 0.f) { g_pacer.Stop(); KillTimer(g_win, kFrame); g_ticking = false; timeEndPeriod(1); g_last = 0; }
     else {
@@ -976,8 +979,8 @@ LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
                     if (GetSystemPowerStatus(&sp) && sp.ACLineStatus != 255) {
                         if (g_acKnown >= 0 && g_acKnown != sp.ACLineStatus && g_cfg.charger) {
                             wchar_t b[64];
-                            if (sp.BatteryLifePercent != 255) swprintf(b, 64, sp.ACLineStatus == 1 ? L"Oplader \u00B7 %d%%" : L"Batterij \u00B7 %d%%", sp.BatteryLifePercent);
-                            else wcscpy(b, sp.ACLineStatus == 1 ? L"Oplader aangesloten" : L"Oplader losgekoppeld");
+                            if (sp.BatteryLifePercent != 255) swprintf(b, 64, sp.ACLineStatus == 1 ? wh::Tr(L"Oplader \u00B7 %d%%") : wh::Tr(L"Batterij \u00B7 %d%%"), sp.BatteryLifePercent);
+                            else wcscpy(b, sp.ACLineStatus == 1 ? wh::Tr(L"Oplader aangesloten") : wh::Tr(L"Oplader losgekoppeld"));
                             Pop(b, 3500);
                         }
                         g_acKnown = sp.ACLineStatus;
@@ -1010,8 +1013,11 @@ LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         case WM_MOUSELEAVE: g_tracking = false; Kick(); return 0;
         case WM_MOUSEWHEEL: case WM_MOUSEHWHEEL:
             if (g_grow > 0.5f) {
-                g_wheelAt = gfx::Ms();   // the pages move along with every bit of the wheel or touchpad, round and round; at most 1.5 page ahead of what is seen
-                g_scroll = std::clamp(g_scroll - GET_WHEEL_DELTA_WPARAM(w) * (m == WM_MOUSEHWHEEL ? -1 : 1) / 120.f, g_pageAnim - 1.5f, g_pageAnim + 1.5f); g_page = PageAt(g_scroll);
+                // one page per turn of the wheel or sweep on the touchpad, and it ends at the first and the last page: a small push against the edge
+                static float sum = 0; static ULONGLONG last = 0, step = 0; ULONGLONG now = gfx::Ms(); if (now - last > 200) sum = 0; last = now;
+                sum -= GET_WHEEL_DELTA_WPARAM(w) * (m == WM_MOUSEHWHEEL ? -1 : 1) / 120.f; if (std::fabs(sum) < 1.f || now - step < 260) { if (now - step < 260) sum = 0; return 0; }
+                int to = g_page + (sum > 0 ? 1 : -1); step = now; sum = 0;
+                if (to < 0 || to >= kPages) g_pageV += to < 0 ? -2.2f : 2.2f; else GoTo(to);
                 Kick();
             } else if (g_cfg.scrollVol && m == WM_MOUSEWHEEL) { SetVolumeDelta(GET_WHEEL_DELTA_WPARAM(w) / 120); Kick(); }
             return 0;
@@ -1027,7 +1033,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             if (!g_cfg.expand && g_grow < 0.5f && g_peek > 0.5f) { g_clickOpen = true; Kick(); return 0; }   // hover-expand is off: a click opens it
             if (g_grow > 0.9f) {
                 if (PtInRect(&g_gear, p)) { wh::OpenSettingsWindow(); return 0; }
-                for (int i = 0; i < kPages; i++) if (PtInRect(&g_dot[i], p)) { float d = i - g_scroll; GoTo(std::round(g_scroll + d - kPages * std::round(d / kPages))); Kick(); return 0; }
+                for (int i = 0; i < kPages; i++) if (PtInRect(&g_dot[i], p)) { GoTo(i); Kick(); return 0; }
                 if (g_page == 0) for (int i = 0; i < 8; i++) if (PtInRect(&g_tile[i], p)) { TileAction(i); return 0; }
                 if (g_page <= 1) for (int i = B_PREV; i <= B_NEXT; i++) if (PtInRect(&g_btn[i], p)) {
                     g_cmd = i; SetEvent(g_wake); if (i == B_PLAY) { g_v.playing = !g_v.playing; g_v.pos = MediaPos(); g_v.tick = gfx::Ms(); }
@@ -1041,7 +1047,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         case WM_RBUTTONUP: {
             using MI = wh::MenuItem;
             POINT p; GetCursorPos(&p);
-            int cmd = wh::ShowMenu(h, p, { MI::Make(11, L"Klein", L"S", false, g_cfg.level == 0), MI::Make(12, L"Middel", L"M", false, g_cfg.level == 1), MI::Make(13, L"Groot", L"L", false, g_cfg.level == 2), MI::Sep(), MI::Make(1, L"Island-instellingen…", L"") }, wh::MENU_BELOW);
+            int cmd = wh::ShowMenu(h, p, { MI::Make(11, wh::Tr(L"Klein"), L"S", false, g_cfg.level == 0), MI::Make(12, wh::Tr(L"Middel"), L"M", false, g_cfg.level == 1), MI::Make(13, wh::Tr(L"Groot"), L"L", false, g_cfg.level == 2), MI::Sep(), MI::Make(1, wh::Tr(L"Island-instellingen…"), L"") }, wh::MENU_BELOW);
             if (cmd == 1) wh::OpenSettingsWindow();
             else if (cmd >= 11 && cmd <= 13) SetSize(cmd - 11);
             return 0;

@@ -31,7 +31,7 @@ float4 look(float2 at, float r) {     // the picture at a point, softened over a
 float4 body(float4 c) {   // livelier, and calmer where text would drown in it; without a picture (yet) simply see-through
     float l = dot(c.rgb, float3(.30, .59, .11)), x = saturate((l - lerp(.30, .75, ink)) / lerp(.70, -.75, ink)), there = c.a * have;
     float3 night = lerp(l + (c.rgb - l) * 1.12, 0, hold * x * x * (3 - 2 * x)), day = 1 - (1 - l) * (1 - hold) * lerp(.8, 1, smoothstep(.4, 1, 1 - l)) + (c.rgb - l) * .9;   // on a light page a dark spot shows as soft grey, strongest in its heart, so it never looks bigger than it is
-    float3 g = lerp(lerp(night, day, ink), tint.rgb, tint.a);
+    float3 g = lerp(lerp(night, day, ink), tint.rgb, tint.a * (1 - .75 * ink));
     return float4(lerp(tint.rgb * plain, g, there), lerp(plain, 1, there));
 }
 float4 lit(float4 g, float li) { return float4(g.rgb * (1 - li) + li, g.a + (1 - g.a) * li); }

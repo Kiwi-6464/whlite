@@ -85,11 +85,11 @@ void DrawFly(ID2D1DeviceContext* rt) {
                 b->SetColor(shade(0.10f)); rt->FillRectangle(R4(L, 80, R, 1), b);
                 int k = now.wYear * 12 + now.wMonth - 1 + f.month, y = k / 12, mo = k % 12 + 1;
                 SYSTEMTIME first = {}; first.wYear = (WORD)y; first.wMonth = (WORD)mo; first.wDay = 1; FILETIME ft; SystemTimeToFileTime(&first, &ft); FileTimeToSystemTime(&ft, &first);
-                wchar_t mn[64] = L""; GetDateFormatEx(L"nl-NL", 0, &first, L"MMMM yyyy", mn, 64, nullptr); mn[0] = towupper(mn[0]);
+                wchar_t mn[64] = L""; GetDateFormatEx(wh::Loc(), 0, &first, L"MMMM yyyy", mn, 64, nullptr); mn[0] = towupper(mn[0]);
                 D2D1_RECT_F title = R4(L - Px(8.f), 90, R - Px(70.f), 28); if (f.month) btn(title, FB_TODAY); title.left += Px(8.f); Text(rt, b, mn, title, 14.f, true, ink);
                 D2D1_RECT_F p = R4(R - Px(60.f), 90, R - Px(32.f), 28), q = R4(R - Px(28.f), 90, R, 28);
                 btn(p, FB_MPREV, 0.06f); btn(q, FB_MNEXT, 0.06f); Glyph(rt, b, L"\uE76B", p, 10.f, ink); Glyph(rt, b, L"\uE76C", q, 10.f, ink);
-                static const wchar_t* dn[7] = { L"ma", L"di", L"wo", L"do", L"vr", L"za", L"zo" };
+                static const wchar_t* dn[7] = { wh::Tr(L"ma"), wh::Tr(L"di"), wh::Tr(L"wo"), wh::Tr(L"do"), wh::Tr(L"vr"), wh::Tr(L"za"), wh::Tr(L"zo") };
                 float cw = (R - L) / 7.f; int off = (first.wDayOfWeek + 6) % 7, days = DaysIn(y, mo);
                 for (int i = 0; i < 7; i++) Text(rt, b, dn[i], R4(L + i * cw, 124, L + (i + 1) * cw, 22), 11.f, true, muted, C);
                 for (int d = 1; d <= days; d++) {
@@ -98,20 +98,20 @@ void DrawFly(ID2D1DeviceContext* rt) {
                     if (today) { b->SetColor(blue); rt->FillEllipse({ { (r.left + r.right) / 2, (r.top + r.bottom) / 2 }, Px(14.f), Px(14.f) }, b); c = D2D1::ColorF(1, 1, 1, 1); }
                     Text(rt, b, std::to_wstring(d), r, 12.5f, today, c, C);
                 }
-                more(L"Meldingen van Windows");
+                more(wh::Tr(L"Meldingen van Windows"));
                 break;
             }
             case T_SYSTEM: {
                 for (int k = 0; k < 2; k++) {
                     float x = k ? (L + R) / 2 + Px(6.f) : L, xe = k ? R : (L + R) / 2 - Px(6.f); int v = k ? g_info.ram : g_info.cpu; D2D1_COLOR_F c = k ? violet : blue;
-                    Text(rt, b, k ? L"Geheugen" : L"Processor", R4(x, 14, xe, 18), 11.5f, true, muted);
+                    Text(rt, b, k ? wh::Tr(L"Geheugen") : L"Processor", R4(x, 14, xe, 18), 11.5f, true, muted);
                     Text(rt, b, std::to_wstring(v) + L"%", R4(x, 32, xe, 30), 22.f, true, ink);
                     if (k) { swprintf(s, 160, L"%.1f / %.0f GB", g_info.ramUsed, g_info.ramAll); Text(rt, b, s, R4(x, 34, xe, 30), 10.5f, false, muted, T); }
                     float gy = m + Px(110.f), gh = Px(42.f); const float* hs = k ? g_ramHist : g_cpuHist;   // the last minute or two
                     b->SetColor(shade(0.12f)); rt->FillRectangle(D2D1::RectF(x, gy, xe, gy + 1.f), b);
                     b->SetColor(c); for (int i = 1; i < 60; i++) if (hs[i - 1] >= 0) rt->DrawLine({ x + (xe - x) * (i - 1) / 59.f, gy - gh * hs[i - 1] / 100.f }, { x + (xe - x) * i / 59.f, gy - gh * hs[i] / 100.f }, b, Px(1.6f));
                 }
-                Text(rt, b, L"Meeste geheugen", R4(L, 124, R, 24), 11.5f, true, muted); Text(rt, b, L"CPU", R4(L, 124, R - Px(74.f), 24), 11.f, true, muted, T); Text(rt, b, L"RAM", R4(L, 124, R, 24), 11.f, true, muted, T);
+                Text(rt, b, wh::Tr(L"Meeste geheugen"), R4(L, 124, R, 24), 11.5f, true, muted); Text(rt, b, L"CPU", R4(L, 124, R - Px(74.f), 24), 11.f, true, muted, T); Text(rt, b, L"RAM", R4(L, 124, R, 24), 11.f, true, muted, T);
                 double mx = f.procs.empty() ? 1 : std::max(1.0, f.procs[0].mb); float y = 150;
                 for (auto& p : f.procs) {
                     Text(rt, b, p.n > 1 ? p.name + L"  \u00D7" + std::to_wstring(p.n) : p.name, R4(L, y, R - Px(118.f), 22), 12.5f, false, ink);
@@ -120,34 +120,34 @@ void DrawFly(ID2D1DeviceContext* rt) {
                     float x = L, w = (float)(p.mb / mx) * (R - L); b->SetColor(shade(0.10f)); rt->FillRectangle(R4(x, y + 25, R, 1.5f), b); b->SetColor(violet); rt->FillRectangle(R4(x, y + 25, x + w, 1.5f), b);
                     y += 34;
                 }
-                more(L"Taakbeheer openen");
+                more(wh::Tr(L"Taakbeheer openen"));
                 break;
             }
             case T_BATTERY: {
                 SYSTEM_BATTERY_STATE bs = {}; bool ok = CallNtPowerInformation(SystemBatteryState, nullptr, 0, &bs, sizeof(bs)) == 0 && bs.BatteryPresent;
                 D2D1_COLOR_F c = g_info.ac ? D2D1::ColorF(0.20f, 0.78f, 0.35f, 1.f) : g_info.batt <= 20 ? D2D1::ColorF(1.f, 0.27f, 0.23f, 1.f) : blue;
-                Text(rt, b, L"Batterij", R4(L, 14, R, 18), 11.5f, true, muted); Text(rt, b, std::to_wstring(g_info.batt) + L"%", R4(L, 32, R, 40), 32.f, true, ink);
-                const wchar_t* w = g_info.ac ? (g_info.batt >= 100 ? L"Vol" : ok && !bs.Charging ? L"Op netstroom" : L"Laadt op") : L"Op batterij"; Text(rt, b, w, R4(L, 38, R, 34), 13.f, true, c, T);
+                Text(rt, b, wh::Tr(L"Batterij"), R4(L, 14, R, 18), 11.5f, true, muted); Text(rt, b, std::to_wstring(g_info.batt) + L"%", R4(L, 32, R, 40), 32.f, true, ink);
+                const wchar_t* w = g_info.ac ? (g_info.batt >= 100 ? L"Vol" : ok && !bs.Charging ? wh::Tr(L"Op netstroom") : wh::Tr(L"Laadt op")) : wh::Tr(L"Op batterij"); Text(rt, b, w, R4(L, 38, R, 34), 13.f, true, c, T);
                 bar(L, 86, R, g_info.batt / 100.f, c);
                 float y = 100; auto row = [&](const wchar_t* n, const std::wstring& v) { Text(rt, b, n, R4(L, y, R, 26), 12.5f, false, muted); Text(rt, b, v, R4(L, y, R, 26), 12.5f, true, ink, T); y += 27; };
-                if (!g_info.ac && g_info.battLeft != (DWORD)-1) { swprintf(s, 160, L"%lu u %02lu min", g_info.battLeft / 3600, g_info.battLeft / 60 % 60); row(L"Nog te gebruiken", s); } else row(L"Nog te gebruiken", g_info.ac ? L"aan de lader" : L"wordt berekend");
-                LONG rate = (LONG)bs.Rate; if (ok && rate && bs.Rate != 0x80000000) swprintf(s, 160, L"%.1f W", std::abs(rate) / 1000.0); else wcscpy(s, L"\u2013"); row(g_info.ac ? L"Laadt met" : L"Verbruik nu", s);
-                if (ok && bs.MaxCapacity) { swprintf(s, 160, L"%.0f van %.0f Wh", bs.RemainingCapacity / 1000.0, bs.MaxCapacity / 1000.0); row(L"Lading", s); }
-                more(L"Energie-instellingen");
+                if (!g_info.ac && g_info.battLeft != (DWORD)-1) { swprintf(s, 160, wh::Tr(L"%lu u %02lu min"), g_info.battLeft / 3600, g_info.battLeft / 60 % 60); row(wh::Tr(L"Nog te gebruiken"), s); } else row(wh::Tr(L"Nog te gebruiken"), g_info.ac ? wh::Tr(L"aan de lader") : wh::Tr(L"wordt berekend"));
+                LONG rate = (LONG)bs.Rate; if (ok && rate && bs.Rate != 0x80000000) swprintf(s, 160, L"%.1f W", std::abs(rate) / 1000.0); else wcscpy(s, L"\u2013"); row(g_info.ac ? wh::Tr(L"Laadt met") : L"Verbruik nu", s);
+                if (ok && bs.MaxCapacity) { swprintf(s, 160, wh::Tr(L"%.0f van %.0f Wh"), bs.RemainingCapacity / 1000.0, bs.MaxCapacity / 1000.0); row(L"Lading", s); }
+                more(wh::Tr(L"Energie-instellingen"));
                 break;
             }
             case T_WEATHER: {
                 std::wstring pl = g_info.place; if (!pl.empty()) pl[0] = towupper(pl[0]); Text(rt, b, pl, R4(L, 14, R, 18), 11.5f, true, muted);
                 Text(rt, b, std::to_wstring(g_info.temp) + L"\u00B0", R4(L, 32, R, 46), 38.f, true, ink); DrawWeatherSign(rt, b, R - Px(56.f), m + Px(48.f), Px(56.f), g_info.code, g_info.day, light);
                 Text(rt, b, WeatherName(g_info.code), R4(L, 80, R, 20), 13.f, true, ink);
-                swprintf(s, 160, L"Voelt als %d\u00B0   \u00B7   vandaag %d\u00B0 tot %d\u00B0", g_info.feels, g_info.lo, g_info.hi); Text(rt, b, s, R4(L, 100, R, 20), 12.f, false, muted);
+                swprintf(s, 160, wh::Tr(L"Voelt als %d\u00B0   \u00B7   vandaag %d\u00B0 tot %d\u00B0"), g_info.feels, g_info.lo, g_info.hi); Text(rt, b, s, R4(L, 100, R, 20), 12.f, false, muted);
                 for (int k = 0; k < 3; k++) {
                     float w = (R - L - Px(16.f)) / 3.f, x = L + k * (w + Px(8.f)); D2D1_RECT_F r = R4(x, 130, x + w, 48); b->SetColor(shade(0.07f)); rt->FillRoundedRectangle({ r, Px(10.f), Px(10.f) }, b);
                     if (k == 0) swprintf(s, 160, L"%d km/u", g_info.wind); else swprintf(s, 160, L"%d%%", k == 1 ? g_info.humid : g_info.rain);
-                    Text(rt, b, s, R4(x, 134, x + w, 22), 13.f, true, ink, C); Text(rt, b, k == 0 ? L"Wind" : k == 1 ? L"Vochtigheid" : L"Kans op regen", R4(x, 154, x + w, 18), 10.f, false, muted, C);
+                    Text(rt, b, s, R4(x, 134, x + w, 22), 13.f, true, ink, C); Text(rt, b, k == 0 ? L"Wind" : k == 1 ? wh::Tr(L"Vochtigheid") : wh::Tr(L"Kans op regen"), R4(x, 154, x + w, 18), 10.f, false, muted, C);
                 }
                 float lo = 99, hi = -99; for (int i = 1; i < g_info.nDays; i++) { lo = std::min(lo, (float)g_info.days[i].lo); hi = std::max(hi, (float)g_info.days[i].hi); }
-                static const wchar_t* dn[7] = { L"Zondag", L"Maandag", L"Dinsdag", L"Woensdag", L"Donderdag", L"Vrijdag", L"Zaterdag" }; SYSTEMTIME now; GetLocalTime(&now);
+                static const wchar_t* dn[7] = { wh::Tr(L"Zondag"), wh::Tr(L"Maandag"), wh::Tr(L"Dinsdag"), wh::Tr(L"Woensdag"), wh::Tr(L"Donderdag"), wh::Tr(L"Vrijdag"), wh::Tr(L"Zaterdag") }; SYSTEMTIME now; GetLocalTime(&now);
                 for (int i = 1; i < g_info.nDays; i++) {
                     auto& d = g_info.days[i]; float y = 190.f + (i - 1) * 26.f, x0 = L + Px(158.f), x1 = R - Px(34.f), sp = std::max(1.f, hi - lo), h = Px(2.5f), cy = m + Px(y + 13);
                     Text(rt, b, dn[(now.wDayOfWeek + i) % 7], R4(L, y, L + Px(84.f), 26), 12.5f, false, ink); DrawWeatherSign(rt, b, L + Px(88.f), cy, Px(20.f), d.code, true, light);
@@ -155,7 +155,7 @@ void DrawFly(ID2D1DeviceContext* rt) {
                     b->SetColor(shade(0.12f)); rt->FillRoundedRectangle({ D2D1::RectF(x0, cy - h, x1, cy + h), h, h }, b);
                     float a = x0 + (x1 - x0) * (d.lo - lo) / sp, z = std::max(a + 2 * h, x0 + (x1 - x0) * (d.hi - lo) / sp); b->SetColor(D2D1::ColorF(1.f, 0.68f, 0.22f, 1.f)); rt->FillRoundedRectangle({ D2D1::RectF(a, cy - h, z, cy + h), h, h }, b);
                 }
-                more(L"Vernieuwen");
+                more(wh::Tr(L"Vernieuwen"));
                 break;
             }
             case T_MEDIA: {

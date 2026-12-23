@@ -215,13 +215,13 @@ inline std::wstring ProfileXml(const Net& n, const std::wstring& pass) {   // a 
 inline void NetConnect(HANDLE h, const GUID& g, NetJob& job) {
     Net& n = job.net; std::wstring prof = n.known && !n.profile.empty() ? n.profile : n.ssid, old; bool made = false;
     if (Connected(h, g, n.ssid)) { NetMsg(L""); return; }
-    NetMsg(L"Verbinden met " + n.ssid + L"\u2026"); Poke();
+    NetMsg(wh::Tr(L"Verbinden met ") + n.ssid + L"\u2026"); Poke();
     if (!n.known || !job.pass.empty()) {
         LPWSTR x0 = nullptr; if (n.known && WlanGetProfile(h, &g, prof.c_str(), nullptr, &x0, nullptr, nullptr) == ERROR_SUCCESS && x0) { old = x0; WlanFreeMemory(x0); }   // put back when the new password is wrong
         std::wstring x = ProfileXml(n, job.pass); DWORD reason = 0;
         made = WlanSetProfile(h, &g, 0, x.c_str(), nullptr, TRUE, nullptr, &reason) == ERROR_SUCCESS;
         SecureZeroMemory(&x[0], x.size() * sizeof(wchar_t));
-        if (!made) { NetMsg(L"Dit netwerk lukt hier niet: open het in Windows"); return; }
+        if (!made) { NetMsg(wh::Tr(L"Dit netwerk lukt hier niet: open het in Windows")); return; }
     }
     NetWatch w; w.ssid = n.ssid; bool ok = false;
     WlanRegisterNotification(h, WLAN_NOTIFICATION_SOURCE_ACM, TRUE, OnWlan, &w, nullptr, nullptr);
@@ -233,7 +233,7 @@ inline void NetConnect(HANDLE h, const GUID& g, NetJob& job) {
     bool key = !ok && n.secured && (KeyReason(w.reason) || (made && w.state == 2));
     if (!ok && made) { if (old.empty()) WlanDeleteProfile(h, &g, prof.c_str(), nullptr); else { DWORD r = 0; WlanSetProfile(h, &g, 0, old.c_str(), nullptr, TRUE, nullptr, &r); } }   // a wrong password is not kept
     AcquireSRWLockExclusive(&g_lock); if (key && n.known) g_netRetry = n.ssid; else if (ok && g_netRetry == n.ssid) g_netRetry.clear(); ReleaseSRWLockExclusive(&g_lock);
-    if (ok) NetMsg(L""); else if (!g_netHurry) NetMsg(key ? L"Het wachtwoord klopt niet. Probeer het opnieuw" : L"Geen verbinding: te zwak signaal of geen antwoord");
+    if (ok) NetMsg(L""); else if (!g_netHurry) NetMsg(key ? wh::Tr(L"Het wachtwoord klopt niet. Probeer het opnieuw") : wh::Tr(L"Geen verbinding: te zwak signaal of geen antwoord"));
     if (!old.empty()) SecureZeroMemory(&old[0], old.size() * sizeof(wchar_t));
 }
 
@@ -456,7 +456,7 @@ inline D2D1_RECT_F PassField(Panel& p) { D2D1_RECT_F r = Row(p, p.sel); return D
 inline bool NeedsPass(const Net& n) { return !n.connected && (!n.known || n.retry) && n.secured && !n.enterprise && n.auth != 10; }
 struct SmallDef { const wchar_t* glyph; const wchar_t* label; };
 inline const SmallDef kSmall[7] = {
-    { L"\uE708", L"Donkere modus" }, { L"\uE709", L"Vliegtuigstand" }, { L"\uF08C", L"Nachtlicht" }, { L"\uE704", L"Hotspot" }, { L"\uE70F", L"Knippen" }, { L"\uE72E", L"Vergrendelen" }, { L"\uE7F4", L"Projecteren" } };
+    { L"\uE708", wh::Tr(L"Donkere modus") }, { L"\uE709", wh::Tr(L"Vliegtuigstand") }, { L"\uF08C", wh::Tr(L"Nachtlicht") }, { L"\uE704", L"Hotspot" }, { L"\uE70F", wh::Tr(L"Knippen") }, { L"\uE72E", wh::Tr(L"Vergrendelen") }, { L"\uE7F4", wh::Tr(L"Projecteren") } };
 
 inline int HitTest(Panel& p, float x, float y) {
     if (p.page) {   // 30 back, 31 switch, 32 footer, 33 the open row's button, 34 its password field, 35 show the password, 100 + i a row
@@ -521,7 +521,7 @@ inline void Paint(Panel& p, ID2D1DeviceContext* rt) {
         D2D1_RECT_F tr = R(D2D1::RectF(58.f, 14.f, kW - 70.f, 50.f));
         p.font->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
         rt->DrawText(ttl, (UINT32)wcslen(ttl), p.font, tr, br);
-        if (radio == 1 && (wifi ? g_netBusy.load() : g_btScan.load())) { br->SetColor(SkinInk(0.5f * e)); p.small->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER); rt->DrawText(L"zoeken\u2026", 7, p.small, R(D2D1::RectF(wifi ? 104.f : 138.f, 14.f, kW - 70.f, 51.f)), br); p.small->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR); }
+        if (radio == 1 && (wifi ? g_netBusy.load() : g_btScan.load())) { br->SetColor(SkinInk(0.5f * e)); p.small->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER); rt->DrawText(wh::Tr(L"zoeken\u2026"), 7, p.small, R(D2D1::RectF(wifi ? 104.f : 138.f, 14.f, kW - 70.f, 51.f)), br); p.small->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR); }
         p.font->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_FAR);
         {
             D2D1_RECT_F s = R(Switch()); float hh = (s.bottom - s.top) / 2.f; bool on = radio == 1;
@@ -538,8 +538,8 @@ inline void Paint(Panel& p, ID2D1DeviceContext* rt) {
         AcquireSRWLockShared(&g_lock); wcscpy(msg, g_netMsg); busy = wifi ? g_netWork : g_btWork; ReleaseSRWLockShared(&g_lock);
         int n = wifi ? (int)nets.size() : (int)bts.size();
         rt->PushAxisAlignedClip(R(D2D1::RectF(0.f, kListTop - 4.f, kW, kListBottom)), D2D1_ANTIALIAS_MODE_ALIASED);
-        const wchar_t* empty = radio == 2 ? (wifi ? L"Wi-Fi staat uit" : L"Bluetooth staat uit") : radio == 0 ? L"Niet beschikbaar op deze pc"
-                              : wifi ? (g_netBusy.load() ? L"Netwerken zoeken\u2026" : L"Geen netwerken gevonden") : (g_btScan.load() ? L"Apparaten zoeken\u2026" : L"Niets gevonden. Zet je apparaat in koppelstand");
+        const wchar_t* empty = radio == 2 ? (wifi ? wh::Tr(L"Wi-Fi staat uit") : wh::Tr(L"Bluetooth staat uit")) : radio == 0 ? wh::Tr(L"Niet beschikbaar op deze pc")
+                              : wifi ? (g_netBusy.load() ? wh::Tr(L"Netwerken zoeken\u2026") : wh::Tr(L"Geen netwerken gevonden")) : (g_btScan.load() ? wh::Tr(L"Apparaten zoeken\u2026") : wh::Tr(L"Niets gevonden. Zet je apparaat in koppelstand"));
         if (radio != 1 || n == 0) {
             br->SetColor(SkinInk(0.55f * e));
             p.small->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
@@ -575,8 +575,8 @@ inline void Paint(Panel& p, ID2D1DeviceContext* rt) {
             br->SetColor(SkinInk(0.96f * e));
             rt->DrawText(name.c_str(), (UINT32)name.size(), p.font, D2D1::RectF(tx, cy - 22.f * dpi, tx + tw, cy + 1.f * dpi), br);
             std::wstring sub;
-            if (wifi) sub = work ? (conn ? L"Verbinding verbreken\u2026" : L"Verbinden\u2026") : conn ? L"Verbonden" : nets[i].enterprise ? L"Bedrijfsnetwerk" : nets[i].retry ? L"Wachtwoord klopt niet meer" : nets[i].known ? L"Opgeslagen" : nets[i].secured ? L"Beveiligd" : L"Open netwerk";
-            else sub = work ? (conn ? L"Verbinding verbreken\u2026" : bts[i].paired ? L"Verbinden\u2026" : L"Koppelen\u2026") : conn ? L"Verbonden" : bts[i].paired ? L"Gekoppeld" : L"Nieuw in de buurt";
+            if (wifi) sub = work ? (conn ? wh::Tr(L"Verbinding verbreken\u2026") : wh::Tr(L"Verbinden\u2026")) : conn ? wh::Tr(L"Verbonden") : nets[i].enterprise ? wh::Tr(L"Bedrijfsnetwerk") : nets[i].retry ? wh::Tr(L"Wachtwoord klopt niet meer") : nets[i].known ? wh::Tr(L"Opgeslagen") : nets[i].secured ? wh::Tr(L"Beveiligd") : wh::Tr(L"Open netwerk");
+            else sub = work ? (conn ? wh::Tr(L"Verbinding verbreken\u2026") : bts[i].paired ? wh::Tr(L"Verbinden\u2026") : wh::Tr(L"Koppelen\u2026")) : conn ? wh::Tr(L"Verbonden") : bts[i].paired ? wh::Tr(L"Gekoppeld") : wh::Tr(L"Nieuw in de buurt");
             br->SetColor(conn ? (SkinLight() ? D2D1::ColorF(0.f, 0.38f, 0.82f, e) : D2D1::ColorF(0.45f, 0.75f, 1.f, e)) : SkinInk(0.55f * e));
             rt->DrawText(sub.c_str(), (UINT32)sub.size(), p.small, D2D1::RectF(tx, cy + 1.f * dpi, tx + tw, cy + 20.f * dpi), br);
             if (wifi && nets[i].secured) { br->SetColor(SkinInk(0.45f * e)); rt->DrawText(L"\uE72E", 1, p.icons, D2D1::RectF(r.right - 34.f * dpi, cy - 12.f * dpi, r.right - 10.f * dpi, cy + 12.f * dpi), br); }
@@ -585,8 +585,8 @@ inline void Paint(Panel& p, ID2D1DeviceContext* rt) {
             // the open row: its button, and the password field for a new secured network
             const wchar_t* bl;
             bool needPass = wifi && NeedsPass(nets[i]);
-            if (work) bl = L"Bezig\u2026"; else if (wifi) bl = conn ? L"Verbreken" : nets[i].enterprise ? L"In Windows" : L"Verbinden";
-            else bl = !bts[i].paired ? L"Koppelen" : !bts[i].audio() ? L"Instellingen" : conn ? L"Verbreken" : L"Verbinden";
+            if (work) bl = wh::Tr(L"Bezig\u2026"); else if (wifi) bl = conn ? wh::Tr(L"Verbreken") : nets[i].enterprise ? wh::Tr(L"In Windows") : wh::Tr(L"Verbinden");
+            else bl = !bts[i].paired ? wh::Tr(L"Koppelen") : !bts[i].audio() ? wh::Tr(L"Instellingen") : conn ? wh::Tr(L"Verbreken") : wh::Tr(L"Verbinden");
             D2D1_RECT_F b = R(RowButton(p));
             bool primary = !conn && !work;
             br->SetColor(primary ? accent : SkinInk((p.hover == 33 ? 0.2f : 0.13f) * e));
@@ -602,7 +602,7 @@ inline void Paint(Panel& p, ID2D1DeviceContext* rt) {
                 rt->FillRoundedRectangle({ f, 8.f * dpi, 8.f * dpi }, br);
                 br->SetColor(p.typing ? accent : SkinInk(0.2f * e));
                 rt->DrawRoundedRectangle({ D2D1::RectF(f.left + 0.5f, f.top + 0.5f, f.right - 0.5f, f.bottom - 0.5f), 8.f * dpi, 8.f * dpi }, br, p.typing ? 1.5f * dpi : 1.f);
-                std::wstring shown = p.pass.empty() ? std::wstring(L"Wachtwoord") : p.showPass ? p.pass : std::wstring(p.pass.size(), L'\u2022');
+                std::wstring shown = p.pass.empty() ? std::wstring(wh::Tr(L"Wachtwoord")) : p.showPass ? p.pass : std::wstring(p.pass.size(), L'\u2022');
                 if (p.typing && !p.pass.empty()) shown += L"|";
                 br->SetColor(SkinInk((p.pass.empty() ? 0.45f : 0.95f) * e));
                 rt->DrawText(shown.c_str(), (UINT32)shown.size(), p.small, D2D1::RectF(f.left + 10.f * dpi, f.top, f.right - 32.f * dpi, f.bottom), br);
@@ -610,7 +610,7 @@ inline void Paint(Panel& p, ID2D1DeviceContext* rt) {
                 rt->DrawText(L"\uE7B3", 1, p.icons, D2D1::RectF(f.right - 30.f * dpi, f.top, f.right - 6.f * dpi, f.bottom), br);   // show the password
             } else if (!wifi && bts[i].paired && !bts[i].audio()) {
                 br->SetColor(SkinInk(0.5f * e));
-                rt->DrawText(L"Maakt zelf verbinding", 21, p.small, D2D1::RectF(r.left + 14.f * dpi, b.top, b.left - 8.f * dpi, b.bottom), br);
+                rt->DrawText(wh::Tr(L"Maakt zelf verbinding"), 21, p.small, D2D1::RectF(r.left + 14.f * dpi, b.top, b.left - 8.f * dpi, b.bottom), br);
             }
             p.small->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
             rt->PopAxisAlignedClip();
@@ -618,7 +618,7 @@ inline void Paint(Panel& p, ID2D1DeviceContext* rt) {
         rt->PopAxisAlignedClip();
         // footer: a status line or the way to Windows' own page
         D2D1_RECT_F f = R(Footer());
-        const wchar_t* fl = wifi ? L"Meer Wi-Fi-instellingen" : L"Meer Bluetooth-instellingen";
+        const wchar_t* fl = wifi ? wh::Tr(L"Meer Wi-Fi-instellingen") : wh::Tr(L"Meer Bluetooth-instellingen");
         bool status = msg[0] != 0, ask = g_btAsk.load();
         br->SetColor(SkinInk(((!status || ask) && p.hover == 32 ? 0.13f : 0.08f) * e));
         rt->FillRoundedRectangle({ f, 12.f * dpi, 12.f * dpi }, br);
@@ -655,7 +655,7 @@ inline void Paint(Panel& p, ID2D1DeviceContext* rt) {
         sign(i ? L"\uE702" : L"\uE701", c, on ? SkinInkOut(u) : SkinInk((none ? 0.35f : 0.95f) * u), p.bigIcons);
         float x = r.left + 62.f * dpi, x1 = r.right - 12.f * dpi;
         text(i ? L"Bluetooth" : L"Wi-Fi", p.font, D2D1::RectF(x, c.y - 19.f * dpi, x1, c.y + 1.f * dpi), none ? 0.5f : 0.96f);
-        text(none ? L"Niet aanwezig" : on ? (i == 0 && ssid[0] ? ssid : L"Aan") : L"Uit", p.small, D2D1::RectF(x, c.y, x1, c.y + 18.f * dpi), 0.62f);
+        text(none ? wh::Tr(L"Niet aanwezig") : on ? (i == 0 && ssid[0] ? ssid : wh::Tr(L"Aan")) : wh::Tr(L"Uit"), p.small, D2D1::RectF(x, c.y, x1, c.y + 18.f * dpi), 0.62f);
     }
     {   // what plays
         auto& q = p.media; D2D1_RECT_F r = piece(1, MediaTile(), 28.f);
@@ -664,7 +664,7 @@ inline void Paint(Panel& p, ID2D1DeviceContext* rt) {
         ID2D1BitmapBrush* bb = nullptr; if (p.cover) rt->CreateBitmapBrush(p.cover, &bb);
         if (bb) { bb->SetInterpolationMode(D2D1_BITMAP_INTERPOLATION_MODE_LINEAR); bb->SetOpacity(u); bb->SetTransform(D2D1::Matrix3x2F::Scale(s / 96.f, s / 96.f) * D2D1::Matrix3x2F::Translation(x, y)); rt->FillRoundedRectangle({ cv, 11.f * dpi, 11.f * dpi }, bb); bb->Release(); }
         else { br->SetColor(SkinInk(0.15f * u)); rt->FillRoundedRectangle({ cv, 11.f * dpi, 11.f * dpi }, br); sign(L"\uE8D6", { x + s / 2, y + s / 2 }, SkinInk(0.8f * u), p.bigIcons); }
-        text(q.has ? q.title : L"Er speelt niets", p.font, D2D1::RectF(x, y + 50.f * dpi, x1, y + 69.f * dpi), q.has ? 0.96f : 0.7f);
+        text(q.has ? q.title : wh::Tr(L"Er speelt niets"), p.font, D2D1::RectF(x, y + 50.f * dpi, x1, y + 69.f * dpi), q.has ? 0.96f : 0.7f);
         if (q.has) text(q.artist, p.small, D2D1::RectF(x, y + 67.f * dpi, x1, y + 84.f * dpi), 0.62f);
         const wchar_t* g[3] = { L"\uF8AC", q.playing ? L"\uF8AE" : L"\uF5B0", L"\uF8AD" };
         for (int i = 0; i < 3; i++) { D2D1_POINT_2F c = { m + Transport(i).x * dpi, m + Transport(i).y * dpi }; if (p.hover == 40 + i) disc(c, 17.f, 0.16f); sign(g[i], c, SkinInk((q.has ? 0.95f : 0.3f) * u), p.bigIcons); }
@@ -683,7 +683,7 @@ inline void Paint(Panel& p, ID2D1DeviceContext* rt) {
     for (int k = 0; k < 2; k++) {
         int i = 1 - k; D2D1_RECT_F c = piece(9 + k, Card(i), 24.f); bool avail = i == 0 ? p.vol != nullptr : g_bright.load() >= 0; float dim = avail ? 1.f : 0.45f;
         float v = i == 0 ? (p.muted ? 0.f : p.volume) : std::max(0, g_bright.load()) / 100.f; wchar_t num[16]; if (avail) swprintf(num, 16, L"%d%%", (int)std::lround(v * 100.f)); else wcscpy(num, L"\u2013");
-        text(i ? L"Beeldscherm" : L"Geluid", p.font, D2D1::RectF(c.left + 18.f * dpi, c.top + 7.f * dpi, c.right - 70.f * dpi, c.top + 27.f * dpi), 0.96f * dim);
+        text(i ? wh::Tr(L"Beeldscherm") : wh::Tr(L"Geluid"), p.font, D2D1::RectF(c.left + 18.f * dpi, c.top + 7.f * dpi, c.right - 70.f * dpi, c.top + 27.f * dpi), 0.96f * dim);
         text(num, p.small, D2D1::RectF(c.right - 70.f * dpi, c.top + 7.f * dpi, c.right - 18.f * dpi, c.top + 27.f * dpi), 0.62f, DWRITE_TEXT_ALIGNMENT_TRAILING);
         D2D1_RECT_F tr = R(Track(i)); float y = tr.top, h = 2.f * dpi, x = tr.left + (tr.right - tr.left) * v;
         sign(i ? L"\uEC8A" : p.muted || v <= 0.001f ? L"\uE74F" : L"\uE993", { c.left + 26.f * dpi, y }, SkinInk((i == 0 && p.hover == 4 ? 1.f : 0.8f) * dim * u), p.icons); sign(i ? L"\uE706" : L"\uE995", { c.right - 26.f * dpi, y }, SkinInk(0.8f * dim * u), p.icons);
@@ -695,10 +695,10 @@ inline void Paint(Panel& p, ID2D1DeviceContext* rt) {
         br->SetColor(D2D1::ColorF(1, 1, 1, u)); rt->FillRoundedRectangle({ D2D1::RectF(x - kw, y - kh, x + kw, y + kh), kh, kh }, br);
     }
     // battery and settings
-    wchar_t b[64]; if (p.battery < 0) wcscpy(b, L"Geen"); else swprintf(b, 64, L"%d%%", p.battery);
+    wchar_t b[64]; if (p.battery < 0) wcscpy(b, wh::Tr(L"Geen")); else swprintf(b, 64, L"%d%%", p.battery);
     for (int i = 0; i < 2; i++) {
         D2D1_RECT_F r = piece(11 + i, Foot(i), kFoot / 2); if (p.hover == 20 + i) { br->SetColor(SkinInk(0.12f * u)); rt->FillRoundedRectangle({ r, kFoot / 2 * dpi, kFoot / 2 * dpi }, br); }
-        sign(i ? L"\uE713" : p.charging ? L"\uE83E" : L"\uE83F", { r.left + 21.f * dpi, (r.top + r.bottom) / 2 }, SkinInk(0.9f * u), p.icons); text(i ? L"Instellingen" : b, p.small, D2D1::RectF(r.left + 37.f * dpi, r.top, r.right - 6.f * dpi, r.bottom), 0.92f);
+        sign(i ? L"\uE713" : p.charging ? L"\uE83E" : L"\uE83F", { r.left + 21.f * dpi, (r.top + r.bottom) / 2 }, SkinInk(0.9f * u), p.icons); text(i ? wh::Tr(L"Instellingen") : b, p.small, D2D1::RectF(r.left + 37.f * dpi, r.top, r.right - 6.f * dpi, r.bottom), 0.92f);
     }
     if (p.hover >= 10 && p.hover < 16) {   // the round ones carry no name: it comes up when the pointer is on them
         const wchar_t* s = kSmall[p.hover - 10].label; D2D1_RECT_F q = R(Small(p.hover - 10)); IDWriteTextLayout* tl = nullptr; rt->SetTransform(D2D1::Matrix3x2F::Identity());
@@ -755,7 +755,7 @@ inline void Connect(Panel& p) {   // the button of the open row
     if (p.page == 1) {
         Net n = p.nets[p.sel];
         if (n.enterprise && !n.connected) { ShellExecuteW(nullptr, L"open", L"ms-availablenetworks:", nullptr, nullptr, SW_SHOWNORMAL); p.done = true; return; }   // a school or work network asks for more than a password
-        if (NeedsPass(n) && p.pass.size() < 8) { NetMsg(L"Het wachtwoord is minstens 8 tekens"); Type(p); return; }
+        if (NeedsPass(n) && p.pass.size() < 8) { NetMsg(wh::Tr(L"Het wachtwoord is minstens 8 tekens")); Type(p); return; }
         StartNet(new NetJob{ n.connected ? 2 : 1, n, NeedsPass(n) ? p.pass : std::wstring() });
         WipePass(p); p.typing = false;
     } else {

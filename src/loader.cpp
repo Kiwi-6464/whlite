@@ -4,6 +4,7 @@
 //                             the mods + settings from an existing Windhawk install
 //   whlite.exe -tool-mod <id> host process for "tool mods" (Dynamic Island)
 #define WIN32_LEAN_AND_MEAN
+#include "../sdk/lang.h"
 #include <winsock2.h>
 #include <windows.h>
 #include <bcrypt.h>
@@ -272,12 +273,12 @@ static bool Install() {
     CopyFileW(g_exe, b, FALSE);
     swprintf(a, MAX_PATH, L"%s\\windhawk.dll", g_root);
     swprintf(b, MAX_PATH, L"%s\\windhawk.dll", dest);
-    if (!CopyFileW(a, b, FALSE)) { Msg(L"windhawk.dll naast whlite.exe ontbreekt.", MB_ICONERROR); return false; }
+    if (!CopyFileW(a, b, FALSE)) { Msg(wh::Tr(L"windhawk.dll naast whlite.exe ontbreekt."), MB_ICONERROR); return false; }
 
     // 2. mods from Windhawk
     HKEY mods;
     if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Windhawk\\Engine\\Mods", 0, KEY_READ | KEY_WOW64_64KEY, &mods) != ERROR_SUCCESS) {
-        Msg(L"Geen Windhawk-instellingen gevonden in het register.", MB_ICONERROR);
+        Msg(wh::Tr(L"Geen Windhawk-instellingen gevonden in het register."), MB_ICONERROR);
         return false;
     }
     Buf cfg;
@@ -308,7 +309,7 @@ static bool Install() {
             cfg.add(exc); cfg.add(L"\t"); cfg.add(dis ? L"1" : L"0"); cfg.add(L"\n");
             count++;
         } else {
-            Msg(L"Mod-DLL niet gevonden, overgeslagen.", MB_ICONWARNING);
+            Msg(wh::Tr(L"Mod-DLL niet gevonden, overgeslagen."), MB_ICONWARNING);
         }
 
         // settings
@@ -356,7 +357,7 @@ static bool Install() {
     RunIcacls(dest, L"*S-1-15-2-1:(OI)(CI)(RX)");
     RunIcacls(dest, L"*S-1-15-2-2:(OI)(CI)(RX)");
 
-    WCHAR m[256]; swprintf(m, 256, L"%d mods ge\u00efmporteerd naar %s.", count, dest);
+    WCHAR m[256]; swprintf(m, 256, wh::Tr(L"%d mods ge\u00efmporteerd naar %s."), count, dest);
     Msg(m);
     return true;
 }
@@ -1313,13 +1314,13 @@ static LRESULT CALLBACK TrayProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             if (l == WM_LBUTTONUP) OpenSettings();
             else if (l == WM_RBUTTONUP) {
                 HMENU menu = CreatePopupMenu();
-                AppendMenuW(menu, MF_STRING, ID_SETTINGS, L"Instellingen\u2026");
-                AppendMenuW(menu, MF_STRING, ID_RESTART, L"Herstart shell (instellingen toepassen)");
-                AppendMenuW(menu, MF_STRING | (DebugFlag(false) ? MF_CHECKED : 0), ID_DEBUG, L"Debug-log (vanaf volgende herstart)");
-                AppendMenuW(menu, MF_STRING | (AutostartOn() ? MF_CHECKED : 0), ID_AUTOSTART, L"Start met Windows");
-                AppendMenuW(menu, MF_STRING, ID_FOLDER, L"Open map");
+                AppendMenuW(menu, MF_STRING, ID_SETTINGS, wh::Tr(L"Instellingen\u2026"));
+                AppendMenuW(menu, MF_STRING, ID_RESTART, wh::Tr(L"Herstart shell (instellingen toepassen)"));
+                AppendMenuW(menu, MF_STRING | (DebugFlag(false) ? MF_CHECKED : 0), ID_DEBUG, wh::Tr(L"Debug-log (vanaf volgende herstart)"));
+                AppendMenuW(menu, MF_STRING | (AutostartOn() ? MF_CHECKED : 0), ID_AUTOSTART, wh::Tr(L"Start met Windows"));
+                AppendMenuW(menu, MF_STRING, ID_FOLDER, wh::Tr(L"Open map"));
                 AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-                AppendMenuW(menu, MF_STRING, ID_EXIT, L"Afsluiten (mods uitladen)");
+                AppendMenuW(menu, MF_STRING, ID_EXIT, wh::Tr(L"Afsluiten (mods uitladen)"));
                 POINT pt; GetCursorPos(&pt);
                 SetForegroundWindow(h);
                 TrackPopupMenu(menu, TPM_RIGHTBUTTON, pt.x, pt.y, 0, h, nullptr);

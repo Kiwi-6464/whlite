@@ -2,6 +2,7 @@
 // While the Bluetooth page is open a watcher of Windows keeps the list up to date; one worker thread does the clicks in order, so none
 // is lost. Everything stops when the page closes. The WinRT interfaces that the compiler's headers lack are declared here.
 #pragma once
+#include "lang.h"
 #include <windows.h>
 #include <roapi.h>
 #include <winstring.h>
@@ -175,24 +176,24 @@ inline bool WaitConnected(Session& s, const std::wstring& id, bool on, int ms) {
 inline void DoConnect(Session& s, const std::wstring& id, bool on) {
     Bt b = Find(s, id); if (b.id.empty()) return;
     bool sent = Audio(b, on), ok = sent && WaitConnected(s, id, on, 12000);
-    if (ok) NetMsg(L""); else NetMsg(on ? (sent ? L"Geen antwoord: staat " + b.name + L" aan en dichtbij?" : L"Zet " + b.name + L" aan; het verbindt dan zelf") : L"Verbreken lukt niet voor " + b.name);
+    if (ok) NetMsg(L""); else NetMsg(on ? (sent ? wh::Tr(L"Geen antwoord: staat ") + b.name + wh::Tr(L" aan en dichtbij?") : wh::Tr(L"Zet ") + b.name + wh::Tr(L" aan; het verbindt dan zelf")) : wh::Tr(L"Verbreken lukt niet voor ") + b.name);
 }
 
 inline void DoPair(const std::shared_ptr<Session>& sp, const std::wstring& id) {
     Session& s = *sp; Bt b = Find(s, id); DE::IDeviceInformation* d = nullptr;
     AcquireSRWLockShared(&s.lock); { auto f = s.devs.find(id); if (f != s.devs.end()) { d = f->second.first; d->AddRef(); } } ReleaseSRWLockShared(&s.lock);
-    if (!d) { NetMsg(L"Het apparaat is niet meer in de buurt"); return; }
-    NetMsg(L"Koppelen met " + b.name + L"\u2026"); Poke();
+    if (!d) { NetMsg(wh::Tr(L"Het apparaat is niet meer in de buurt")); return; }
+    NetMsg(wh::Tr(L"Koppelen met ") + b.name + L"\u2026"); Poke();
     int status = 19 /* failed */; Ptr<IInfo2> i2; Ptr<IPairing> pr; Ptr<IPairing2> p2; Ptr<ICustom> cu;
     if (SUCCEEDED(d->QueryInterface(kInfo2, (void**)&i2)) && SUCCEEDED(i2->get_Pairing(&pr)) && pr && SUCCEEDED(pr->QueryInterface(kPairing2, (void**)&p2)) && SUCCEEDED(p2->get_Custom(&cu)) && cu) {
         auto* h = new Handler(kAskEvent, [sp, name = b.name](IUnknown* a) {
             auto* q = (IAsk*)a; unsigned kind = 0; Str pin; q->get_PairingKind(&kind); q->get_Pin(&pin.h);
             if (kind == 1) q->Accept();                                                            // headsets, mice: nothing to compare, the user just clicked it
-            else if (kind == 2) { NetMsg(L"Typ op " + name + L": " + pin.w()); Poke(); q->Accept(); }   // a keyboard
+            else if (kind == 2) { NetMsg(wh::Tr(L"Typ op ") + name + L": " + pin.w()); Poke(); q->Accept(); }   // a keyboard
             else if (kind == 8) {                                                                  // a phone: both show a code, the user decides
-                ResetEvent(sp->yes); NetMsg(L"Zelfde code op het apparaat? " + pin.w() + L"  \u00B7  klik = ja"); g_btAsk = true; Poke();
+                ResetEvent(sp->yes); NetMsg(wh::Tr(L"Zelfde code op het apparaat? ") + pin.w() + wh::Tr(L"  \u00B7  klik = ja")); g_btAsk = true; Poke();
                 HANDLE w[2] = { sp->yes, sp->stop }; bool ok = WaitForMultipleObjects(2, w, FALSE, 30000) == WAIT_OBJECT_0; g_btAsk = false;
-                if (ok) { NetMsg(L"Koppelen met " + name + L"\u2026"); q->Accept(); } Poke();
+                if (ok) { NetMsg(wh::Tr(L"Koppelen met ") + name + L"\u2026"); q->Accept(); } Poke();
             }
         });
         EventRegistrationToken tk = {}; Ptr<IPairOp> op;
@@ -211,7 +212,7 @@ inline void DoPair(const std::shared_ptr<Session>& sp, const std::wstring& id) {
         NetMsg(L"");
         AcquireSRWLockExclusive(&s.lock); { auto f = s.devs.find(id); if (f != s.devs.end()) f->second.second.paired = true; } ReleaseSRWLockExclusive(&s.lock); Publish(s);
         if (b.audio()) for (int k = 0; k < 8 && !WaitConnected(s, id, true, 1500) && !s.Stopped(); k++) Audio(b, true);   // Windows needs a moment to set up the sound; then make sure it plays there
-    } else if (!s.Stopped()) NetMsg(status == 7 ? L"Geen antwoord: staat " + b.name + L" in koppelstand?" : status == 16 || status == 4 || status == 17 ? L"Koppelen geweigerd. Probeer het via Windows" : L"Koppelen lukt niet: zet " + b.name + L" in koppelstand");
+    } else if (!s.Stopped()) NetMsg(status == 7 ? wh::Tr(L"Geen antwoord: staat ") + b.name + wh::Tr(L" in koppelstand?") : status == 16 || status == 4 || status == 17 ? wh::Tr(L"Koppelen geweigerd. Probeer het via Windows") : wh::Tr(L"Koppelen lukt niet: zet ") + b.name + wh::Tr(L" in koppelstand"));
 }
 
 inline DWORD WINAPI Thread(LPVOID a) {

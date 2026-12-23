@@ -407,9 +407,9 @@ float g_cpuHist[60], g_ramHist[60]; bool g_histInit = false;   // the last readi
 bool ReadInfo() {
     Info n = g_info;
     wchar_t b[96];
-    GetTimeFormatEx(L"nl-NL", TIME_NOSECONDS, nullptr, L"HH:mm", b, 96); n.time = b;
-    GetDateFormatEx(L"nl-NL", 0, nullptr, L"ddd d MMM", b, 96, nullptr); n.date = b;
-    GetDateFormatEx(L"nl-NL", 0, nullptr, L"dddd d MMMM yyyy", b, 96, nullptr); n.longDate = b;
+    GetTimeFormatEx(wh::Loc(), TIME_NOSECONDS, nullptr, L"HH:mm", b, 96); n.time = b;
+    GetDateFormatEx(wh::Loc(), 0, nullptr, L"ddd d MMM", b, 96, nullptr); n.date = b;
+    GetDateFormatEx(wh::Loc(), 0, nullptr, L"dddd d MMMM yyyy", b, 96, nullptr); n.longDate = b;
     static unsigned long long li, lt;
     FILETIME fi, fk, fu;
     if (GetSystemTimes(&fi, &fk, &fu)) {
@@ -449,8 +449,8 @@ bool BuildTiles() {
 }
 
 const wchar_t* WeatherName(int c) {   // WMO weather codes
-    if (c == 0) return L"Helder"; if (c <= 2) return L"Licht bewolkt"; if (c == 3) return L"Bewolkt"; if (c <= 48) return L"Mist"; if (c <= 57) return L"Motregen";
-    if (c <= 67) return L"Regen"; if (c <= 77) return L"Sneeuw"; if (c <= 82) return L"Buien"; if (c <= 86) return L"Sneeuwbuien"; return L"Onweer";
+    if (c == 0) return wh::Tr(L"Helder"); if (c <= 2) return wh::Tr(L"Licht bewolkt"); if (c == 3) return wh::Tr(L"Bewolkt"); if (c <= 48) return wh::Tr(L"Mist"); if (c <= 57) return wh::Tr(L"Motregen");
+    if (c <= 67) return wh::Tr(L"Regen"); if (c <= 77) return wh::Tr(L"Sneeuw"); if (c <= 82) return wh::Tr(L"Buien"); if (c <= 86) return wh::Tr(L"Sneeuwbuien"); return wh::Tr(L"Onweer");
 }
 
 // Weather from open-meteo.com (free, no key). Only the name of the town from the settings is sent, and only when one is filled in.
@@ -893,7 +893,7 @@ void DrawTile(ID2D1RenderTarget* rt, ID2D1SolidColorBrush* b, const Tile& t, con
             float s = h - Px(10.f);
             DrawMediaIcon(rt, D2D1::RectF(r.left + Px(5.f), cy - s / 2.f, r.left + Px(5.f) + s, cy + s / 2.f), hover);
             up.left = low.left = r.left + s + Px(13.f); up.right = low.right = r.right - Px(8.f);
-            Text(rt, b, g_media.title, up, 12.f, true, ink); Text(rt, b, g_media.artist.empty() ? (g_media.playing ? L"Speelt" : L"Gepauzeerd") : g_media.artist, low, 10.5f, false, muted);
+            Text(rt, b, g_media.title, up, 12.f, true, ink); Text(rt, b, g_media.artist.empty() ? (g_media.playing ? wh::Tr(L"Speelt") : wh::Tr(L"Gepauzeerd")) : g_media.artist, low, 10.5f, false, muted);
             break;
         }
     }
@@ -904,13 +904,13 @@ std::wstring TileLabel(const Tile& t) {   // what the label above a tile says: t
     wchar_t b[200] = L"";
     switch (t.kind) {
         case T_CLOCK: return g_info.longDate;
-        case T_SYSTEM: swprintf(b, 200, L"Processor %d%%  \u00B7  geheugen %.1f van %.0f GB", g_info.cpu, g_info.ramUsed, g_info.ramAll); break;
+        case T_SYSTEM: swprintf(b, 200, wh::Tr(L"Processor %d%%  \u00B7  geheugen %.1f van %.0f GB"), g_info.cpu, g_info.ramUsed, g_info.ramAll); break;
         case T_BATTERY:
-            if (g_info.ac) swprintf(b, 200, g_info.batt >= 100 ? L"Batterij vol" : L"Batterij %d%%, laadt op", g_info.batt);
-            else if (g_info.battLeft != (DWORD)-1) swprintf(b, 200, L"Batterij %d%%, nog %lu u %02lu min", g_info.batt, g_info.battLeft / 3600, g_info.battLeft / 60 % 60);
-            else swprintf(b, 200, L"Batterij %d%%", g_info.batt);
+            if (g_info.ac) swprintf(b, 200, g_info.batt >= 100 ? wh::Tr(L"Batterij vol") : wh::Tr(L"Batterij %d%%, laadt op"), g_info.batt);
+            else if (g_info.battLeft != (DWORD)-1) swprintf(b, 200, wh::Tr(L"Batterij %d%%, nog %lu u %02lu min"), g_info.batt, g_info.battLeft / 3600, g_info.battLeft / 60 % 60);
+            else swprintf(b, 200, wh::Tr(L"Batterij %d%%"), g_info.batt);
             break;
-        case T_WEATHER: swprintf(b, 200, L"%ls: %ls, voelt als %d\u00B0, vandaag %d\u00B0 tot %d\u00B0", g_info.place.c_str(), WeatherName(g_info.code), g_info.feels, g_info.lo, g_info.hi); break;
+        case T_WEATHER: swprintf(b, 200, wh::Tr(L"%ls: %ls, voelt als %d\u00B0, vandaag %d\u00B0 tot %d\u00B0"), g_info.place.c_str(), WeatherName(g_info.code), g_info.feels, g_info.lo, g_info.hi); break;
         case T_MEDIA: return g_media.artist.empty() ? g_media.title : g_media.title + L" \u2014 " + g_media.artist;
     }
     return b;
@@ -1071,12 +1071,12 @@ bool Animate(float dt) {
     Geo g = PillGeo();
     bool item = g_hover >= 0 && g_hover < (int)g_items.size(), tile = !item && g_hoverTile >= 0 && g_hoverTile < (int)g_tiles.size();
     bool show = g_volAt && g_volIdx == (item ? g_hover : tile ? -2 : -3) && !g_menuOpen && !g_dragging && g_hide < 0.5f;
-    if (g_dragging && g_dragOut) { show = true; g_labelText = L"Loslaten om te verwijderen"; g_labelX = g_dragX; g_labelY = std::max(Px(28.f), g_dragY - Px(30.f)); }
+    if (g_dragging && g_dragOut) { show = true; g_labelText = wh::Tr(L"Loslaten om te verwijderen"); g_labelX = g_dragX; g_labelY = std::max(Px(28.f), g_dragY - Px(30.f)); }
     else if (show) {
         float gx = item ? g_items[g_hover].cx : g_tiles[g_hoverTile].x + g_tiles[g_hoverTile].w / 2.f;
         float gy = g.iconBottom - Base() * (1.f + (Compact() ? std::min(0.34f, g_cfg.magnify / 100.f - 1.f) : g_cfg.magnify / 100.f - 1.f)) - Px(9.f);
         if (g_labelA < 0.05f) { g_labelX = gx; g_labelY = gy; } else { moving |= Ease(g_labelX, gx, 26.f, dt, 0.3f); moving |= Ease(g_labelY, gy, 26.f, dt, 0.3f); }
-        std::wstring text = g_volPct < 0 ? L"Geen geluid van deze app" : L"Volume " + std::to_wstring(g_volPct) + L"%";
+        std::wstring text = g_volPct < 0 ? wh::Tr(L"Geen geluid van deze app") : L"Volume " + std::to_wstring(g_volPct) + L"%";
         if (text != g_labelText) { g_labelText = text; g_dirty = true; }
     }
     if (g_volAt && gfx::Ms() - g_volAt >= 1500) { g_volAt = 0; g_dirty = true; }
@@ -1281,7 +1281,7 @@ bool Refresh(bool rebuildPinned) {
     }
 
     if (g_cfg.quick) {
-        Item q; q.quick = true; q.key = L"#quick"; q.name = L"Snelle instellingen"; q.launch = L"quick";
+        Item q; q.quick = true; q.key = L"#quick"; q.name = wh::Tr(L"Snelle instellingen"); q.launch = L"quick";
         g_items.insert(g_items.begin(), q);
     }
     if (g_cfg.launcher) {
@@ -1293,7 +1293,7 @@ bool Refresh(bool rebuildPinned) {
     Item trash; bool hadTrash = false;   // keep the existing one (its animation state), drop any copies
     for (size_t i = 0; i < g_items.size();) { if (g_items[i].trash) { if (!hadTrash) trash = g_items[i]; hadTrash = true; g_items.erase(g_items.begin() + i); } else i++; }
     if (g_cfg.showTrash) {
-        if (!hadTrash) { trash.trash = true; trash.launch = L"shell:RecycleBinFolder"; trash.name = L"Prullenbak"; trash.key = L"\x1trash"; }
+        if (!hadTrash) { trash.trash = true; trash.launch = L"shell:RecycleBinFolder"; trash.name = wh::Tr(L"Prullenbak"); trash.key = L"\x1trash"; }
         g_items.push_back(trash);
     }
     if (hadTrash != g_cfg.showTrash) changed = true;
@@ -1533,11 +1533,11 @@ void TileMenu(Tile t) {
     using MI = wh::MenuItem; std::vector<MI> m;
     if (t.kind == T_MEDIA) {
         m.push_back(MI::Header(TileLabel(t))); m.push_back(MI::Sep());
-        m.push_back(MI::Make(M_PREV, L"Vorige", L"\uE892"));
-        m.push_back(MI::Make(M_PLAY, g_media.playing ? L"Pauzeren" : L"Afspelen", g_media.playing ? L"\uE769" : L"\uE768"));
-        m.push_back(MI::Make(M_NEXT, L"Volgende", L"\uE893")); m.push_back(MI::Sep());
+        m.push_back(MI::Make(M_PREV, wh::Tr(L"Vorige"), L"\uE892"));
+        m.push_back(MI::Make(M_PLAY, g_media.playing ? wh::Tr(L"Pauzeren") : wh::Tr(L"Afspelen"), g_media.playing ? L"\uE769" : L"\uE768"));
+        m.push_back(MI::Make(M_NEXT, wh::Tr(L"Volgende"), L"\uE893")); m.push_back(MI::Sep());
     }
-    m.push_back(MI::Make(M_HIDE, L"Niet meer tonen", L"\uED1A")); m.push_back(MI::Make(M_SETTINGS, L"Dock-instellingen\u2026", L"\uE713"));
+    m.push_back(MI::Make(M_HIDE, wh::Tr(L"Niet meer tonen"), L"\uED1A")); m.push_back(MI::Make(M_SETTINGS, wh::Tr(L"Dock-instellingen\u2026"), L"\uE713"));
     int c = PopMenu(Anchor(t.x + t.w / 2.f, Base() + Px(14.f)), std::move(m));
     if (c == M_PREV || c == M_PLAY || c == M_NEXT) MediaKey(c == M_PREV ? VK_MEDIA_PREV_TRACK : c == M_NEXT ? VK_MEDIA_NEXT_TRACK : VK_MEDIA_PLAY_PAUSE);
     else if (c == M_SETTINGS) wh::OpenSettingsWindow();
@@ -1576,25 +1576,25 @@ void ContextMenu(int index) {
     IWICBitmap* appIcon = nullptr;
     { auto w = g_wicIcons.find(it.launch); if (w != g_wicIcons.end()) appIcon = w->second; }
     if (it.trash) {
-        m.push_back(MI::Make(CMD_OPEN, L"Openen", L"\uE8A7"));
-        m.push_back(MI::Make(CMD_EMPTY, L"Prullenbak legen", L"\uE74D"));
+        m.push_back(MI::Make(CMD_OPEN, wh::Tr(L"Openen"), L"\uE8A7"));
+        m.push_back(MI::Make(CMD_EMPTY, wh::Tr(L"Prullenbak legen"), L"\uE74D"));
     } else if (it.launcher || it.quick) {
-        m.push_back(MI::Make(CMD_OFFPERM, L"Dock uitzetten", L"\uE7E8"));
-        m.push_back(MI::Make(CMD_QUITALL, L"whlite afsluiten", L"\uE711", true));
+        m.push_back(MI::Make(CMD_OFFPERM, wh::Tr(L"Dock uitzetten"), L"\uE7E8"));
+        m.push_back(MI::Make(CMD_QUITALL, wh::Tr(L"whlite afsluiten"), L"\uE711", true));
     } else {
         m.push_back(MI::Header(it.name, appIcon));
         m.push_back(MI::Sep());
         for (size_t i = 0; i < it.wins.size() && i < 20; i++) {
             wchar_t t[60] = {}; GetWindowTextW(it.wins[i], t, 60);
-            m.push_back(MI::Make(CMD_WIN0 + (int)i, t[0] ? t : L"(venster)", L"").With(appIcon));
+            m.push_back(MI::Make(CMD_WIN0 + (int)i, t[0] ? t : wh::Tr(L"(venster)"), L"").With(appIcon));
         }
         if (!it.wins.empty()) m.push_back(MI::Sep());
-        m.push_back(MI::Make(CMD_OPEN, it.wins.empty() ? L"Openen" : L"Nieuw venster", L"\uE8A7"));
-        m.push_back(MI::Make(CMD_PIN, (it.pinned || it.runCopy) ? L"Verwijder uit Dock" : L"Houd in Dock", (it.pinned || it.runCopy) ? L"\uE77A" : L"\uE718"));
-        if (!it.wins.empty()) m.push_back(MI::Make(CMD_CLOSE, L"Stop", L"\uE711", true));
+        m.push_back(MI::Make(CMD_OPEN, it.wins.empty() ? wh::Tr(L"Openen") : wh::Tr(L"Nieuw venster"), L"\uE8A7"));
+        m.push_back(MI::Make(CMD_PIN, (it.pinned || it.runCopy) ? wh::Tr(L"Verwijder uit Dock") : wh::Tr(L"Houd in Dock"), (it.pinned || it.runCopy) ? L"\uE77A" : L"\uE718"));
+        if (!it.wins.empty()) m.push_back(MI::Make(CMD_CLOSE, wh::Tr(L"Stop"), L"\uE711", true));
     }
     m.push_back(MI::Sep());
-    m.push_back(MI::Make(CMD_SETTINGS, L"Dock-instellingen\u2026", L"\uE713"));
+    m.push_back(MI::Make(CMD_SETTINGS, wh::Tr(L"Dock-instellingen\u2026"), L"\uE713"));
     int cmd = PopMenu(Anchor(it.cx, it.w + Px(16.f)), std::move(m));   // centred above the icon, not at the mouse pointer
     if (!cmd) return;
     if (cmd >= CMD_WIN0) { size_t w = cmd - CMD_WIN0; if (w < it.wins.size()) ActivateWindow(it.wins[w]); return; }

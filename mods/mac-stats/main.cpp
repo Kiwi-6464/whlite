@@ -53,6 +53,7 @@
 
 #include "../../sdk/whlite_sdk.h"
 #include "../../sdk/gfx.h"
+#include "../../sdk/skin.h"
 
 #include <iphlpapi.h>
 #include <tlhelp32.h>
@@ -71,7 +72,8 @@ namespace {
 constexpr UINT_PTR kTick = 1;
 const wchar_t* kClass = L"whlite_stats";
 HWND g_win = nullptr;
-gfx::Layer g_layer;
+gfx::Surface g_layer;
+wh::Glass g_behind;   // what lies behind the overlay
 bool g_visible = false;
 int g_hot = 0;
 
@@ -369,16 +371,15 @@ std::vector<Row> Rows(const Stats& st) {
     if (g_cfg.ram) { swprintf(t, 96, L"%.1f / %.0f GB", st.ramUsedGb, st.ramTotalGb); r.push_back({ L"RAM", t, D2D1::ColorF(0.74f, 0.55f, 1.f), nullptr, 100.f, st.ramPct }); }
     if (g_cfg.net) { swprintf(t, 96, L"\u2193 %ls  \u2191 %ls", Rate(st.netDown).c_str(), Rate(st.netUp).c_str()); r.push_back({ L"NET", t, D2D1::ColorF(0.30f, 0.85f, 0.85f) }); }
     if (g_cfg.disk && st.diskPct >= 0) { swprintf(t, 96, L"%.0f%%  R %ls  W %ls", st.diskPct, Rate(st.diskR).c_str(), Rate(st.diskW).c_str()); r.push_back({ L"SSD", t, D2D1::ColorF(1.f, 0.65f, 0.28f) }); }
-    if (g_cfg.bat && st.batt >= 0) { swprintf(t, 96, L"%d%%%ls", st.batt, st.ac ? L"  laadt" : L""); r.push_back({ L"BAT", t, D2D1::ColorF(0.95f, 0.85f, 0.35f), nullptr, 100.f, (float)st.batt }); }
+    if (g_cfg.bat && st.batt >= 0) { swprintf(t, 96, L"%d%%%ls", st.batt, st.ac ? wh::Tr(L"  laadt") : L""); r.push_back({ L"BAT", t, D2D1::ColorF(0.95f, 0.85f, 0.35f), nullptr, 100.f, (float)st.batt }); }
     if (g_cfg.fps && st.fps >= 0) { swprintf(t, 96, L"%.0f  %.1f ms", st.fps, 1000.0 / st.fps); r.push_back({ L"FPS", t, D2D1::ColorF(1.f, 0.88f, 0.30f), g_cfg.graph ? &st.sFps : nullptr, 0.f }); }
     return r;
 }
 
-void Place(int w, int h) {
-    HMONITOR m = MonitorFromPoint({ 0, 0 }, MONITOR_DEFAULTTOPRIMARY); MONITORINFO mi = { sizeof(mi) }; GetMonitorInfoW(m, &mi);
-    int mg = (int)(14 * S()); int x = (g_cfg.pos & 1) ? mi.rcMonitor.right - w - mg : mi.rcMonitor.left + mg, y = (g_cfg.pos & 2) ? mi.rcMonitor.bottom - h - mg - (int)(40 * S()) : mi.rcMonitor.top + mg;
-    SetWindowPos(g_win, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE);
-    g_layer.End(x, y);
+bool Covered() {   // a game or film fills the screen: then no glass, looking at it would cost frames
+    HWND f = GetForegroundWindow(); RECT r; if (!f || f == GetShellWindow() || !GetWindowRect(f, &r)) return false;
+    wchar_t c[32] = {}; GetClassNameW(f, c, 32); if (!wcscmp(c, L"WorkerW") || !wcsncmp(c, L"whlite", 6)) return false;
+    MONITORINFO mi = { sizeof(mi) }; GetMonitorInfoW(MonitorFromPoint({ 0, 0 }, MONITOR_DEFAULTTOPRIMARY), &mi); RECT u; return UnionRect(&u, &r, &mi.rcMonitor) && EqualRect(&u, &r) && !IsZoomed(f);
 }
 
 void Draw() {
@@ -388,34 +389,37 @@ void Draw() {
     float rowH = 22.f * s, pad = 12.f * s, labW = 44.f * s, valW = 214.f * s, gH = 18.f * s;
     float h = pad * 2; for (auto& r : rows) h += rowH + (r.graph ? gH : 0) + (r.bar >= 0 ? 5.f * s : 0);
     if (g_cfg.cores && !st.core.empty() && g_cfg.cpu) h += 26.f * s;
-    int W = (int)std::ceil(pad * 2 + labW + valW), H = (int)std::ceil(h); if (rows.empty()) { ShowWindow(g_win, SW_HIDE); return; }
-    if (g_layer.W() != W || g_layer.H() != H) g_layer.Resize(W, H);
-    auto* rt = g_layer.Begin();
+    if (rows.empty()) { g_behind.Off(); ShowWindow(g_win, SW_HIDE); return; }
+    const float m = std::ceil(20.f * s), W = std::ceil(pad * 2 + labW + valW), H = std::ceil(h); const int ww = (int)(W + 2 * m), hh = (int)(H + 2 * m);   // m: room for the shadow
+    if (g_layer.W() != ww || g_layer.H() != hh) g_layer.Resize(ww, hh);
+    MONITORINFO mi = { sizeof(mi) }; GetMonitorInfoW(MonitorFromPoint({ 0, 0 }, MONITOR_DEFAULTTOPRIMARY), &mi); const float mg = 14 * s;
+    const int x = (int)((g_cfg.pos & 1) ? mi.rcMonitor.right - W - mg - m : mi.rcMonitor.left + mg - m), y0 = (int)((g_cfg.pos & 2) ? mi.rcMonitor.bottom - H - mg - 40 * s - m : mi.rcMonitor.top + mg - m);
+    SetWindowPos(g_win, HWND_TOPMOST, x, y0, ww, hh, SWP_NOACTIVATE);
+    const bool plain = Covered(); if (plain) g_behind.Off(); else if (IsWindowVisible(g_win)) { g_behind.On(g_win, { 0, 0, ww, hh }); g_behind.Take(); }
+    auto* rt = g_layer.Begin(); if (!rt) return;
     if (g_fontScale != s) { gfx::Release(g_fL); gfx::Release(g_fV); g_fL = gfx::Font(L"Segoe UI Variable Text", 12.5f * s, DWRITE_FONT_WEIGHT_SEMI_BOLD); g_fV = gfx::Font(L"Segoe UI Variable Text", 13.f * s, DWRITE_FONT_WEIGHT_SEMI_BOLD); g_fontScale = s; }
     ID2D1SolidColorBrush* br = nullptr; rt->CreateSolidColorBrush(D2D1::ColorF(0, 0, 0, 1), &br);
     if (br) {
-        D2D1_ROUNDED_RECT rr = { D2D1::RectF(0.5f, 0.5f, W - 0.5f, H - 0.5f), 12.f * s, 12.f * s };   // clear glass, smoked enough for small text over a game or a white page
-        br->SetColor(D2D1::ColorF(0.05f, 0.06f, 0.09f, 0.66f)); rt->FillRoundedRectangle(rr, br);
-        ID2D1GradientStopCollection* gs = nullptr; ID2D1LinearGradientBrush* gb = nullptr;
-        D2D1_GRADIENT_STOP stops[3] = { { 0.f, D2D1::ColorF(1, 1, 1, 0.16f) }, { 0.3f, D2D1::ColorF(1, 1, 1, 0.03f) }, { 1.f, D2D1::ColorF(1, 1, 1, 0.06f) } };
-        rt->CreateGradientStopCollection(stops, 3, &gs); if (gs) rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties({ 0, 0 }, { 0, (float)H }), gs, &gb);
-        if (gb) { rt->FillRoundedRectangle(rr, gb); gb->Release(); } if (gs) gs->Release();
-        br->SetColor(D2D1::ColorF(1, 1, 1, 0.30f)); rt->DrawRoundedRectangle(rr, br, 1.f);
+        const D2D1_RECT_F box = D2D1::RectF(m, m, m + W, m + H);
+        if (plain) { wh::g_ink = 0; br->SetColor(D2D1::ColorF(0.05f, 0.06f, 0.09f, 0.72f)); rt->FillRoundedRectangle({ box, 14.f * s, 14.f * s }, br); }
+        else { wh::g_back = &g_behind; wh::SkinBody(rt, box, 14.f * s, s, 1.f); wh::g_back = nullptr; }
+        rt->SetTransform(D2D1::Matrix3x2F::Translation(m, m));
+        auto tone = [&](D2D1_COLOR_F c, float a) { float k = 1 - 0.5f * wh::g_ink; return D2D1::ColorF(c.r * k, c.g * k, c.b * k, a); };   // darker on a light page
         float y = pad;
         for (auto& r : rows) {
-            br->SetColor(D2D1::ColorF(r.col.r, r.col.g, r.col.b, 1.f)); rt->DrawText(r.label.c_str(), (UINT32)r.label.size(), g_fL, D2D1::RectF(pad, y, pad + labW, y + rowH), br);
-            br->SetColor(D2D1::ColorF(1, 1, 1, 0.95f)); rt->DrawText(r.value.c_str(), (UINT32)r.value.size(), g_fV, D2D1::RectF(pad + labW, y, pad + labW + valW, y + rowH), br);
+            br->SetColor(tone(r.col, 1.f)); rt->DrawText(r.label.c_str(), (UINT32)r.label.size(), g_fL, D2D1::RectF(pad, y, pad + labW, y + rowH), br);
+            br->SetColor(wh::SkinInk(0.95f)); rt->DrawText(r.value.c_str(), (UINT32)r.value.size(), g_fV, D2D1::RectF(pad + labW, y, pad + labW + valW, y + rowH), br);
             y += rowH;
             if (r.bar >= 0) {
-                br->SetColor(D2D1::ColorF(1, 1, 1, 0.12f)); rt->FillRoundedRectangle({ D2D1::RectF(pad, y, W - pad, y + 3.f * s), 1.5f * s, 1.5f * s }, br);
-                br->SetColor(D2D1::ColorF(r.col.r, r.col.g, r.col.b, 1.f)); rt->FillRoundedRectangle({ D2D1::RectF(pad, y, pad + (W - 2 * pad) * std::clamp(r.bar / 100.f, 0.f, 1.f), y + 3.f * s), 1.5f * s, 1.5f * s }, br);
+                br->SetColor(wh::SkinInk(0.12f)); rt->FillRoundedRectangle({ D2D1::RectF(pad, y, W - pad, y + 3.f * s), 1.5f * s, 1.5f * s }, br);
+                br->SetColor(tone(r.col, 1.f)); rt->FillRoundedRectangle({ D2D1::RectF(pad, y, pad + (W - 2 * pad) * std::clamp(r.bar / 100.f, 0.f, 1.f), y + 3.f * s), 1.5f * s, 1.5f * s }, br);
                 y += 5.f * s;
             }
             if (r.graph && r.graph->n > 1) {
                 float mx = r.gmax; if (mx <= 0) { mx = 30; for (int i = 0; i < r.graph->n; i++) mx = std::max(mx, r.graph->v[i] * 1.15f); }
                 float gx = pad, gw = W - 2 * pad, gy1 = y + gH - 2.f * s;
-                br->SetColor(D2D1::ColorF(1, 1, 1, 0.07f)); rt->FillRectangle(D2D1::RectF(gx, y, gx + gw, y + gH), br);
-                br->SetColor(D2D1::ColorF(r.col.r, r.col.g, r.col.b, 0.85f));
+                br->SetColor(wh::SkinInk(0.07f)); rt->FillRectangle(D2D1::RectF(gx, y, gx + gw, y + gH), br);
+                br->SetColor(tone(r.col, 0.85f));
                 for (int i = 0; i < r.graph->n; i++) {
                     float bh = std::clamp(r.graph->v[i] / mx, 0.f, 1.f) * (gH - 2.f * s), x0 = gx + gw * (kHist - r.graph->n + i) / kHist;
                     rt->FillRectangle(D2D1::RectF(x0, gy1 - bh, x0 + gw / kHist - 0.6f, gy1), br);
@@ -426,16 +430,16 @@ void Draw() {
                 float n = (float)st.core.size(), gap = 2.f * s, cwid = (W - 2 * pad - gap * (n - 1)) / n, ch = 20.f * s;
                 for (int c = 0; c < (int)n; c++) {
                     float x = pad + c * (cwid + gap), fill = std::clamp(st.core[c] / 100.f, 0.f, 1.f) * ch;
-                    br->SetColor(D2D1::ColorF(1, 1, 1, 0.10f)); rt->FillRectangle(D2D1::RectF(x, y + 2.f * s, x + cwid, y + 2.f * s + ch), br);
-                    br->SetColor(D2D1::ColorF(0.36f, 0.68f, 1.f, 0.9f)); rt->FillRectangle(D2D1::RectF(x, y + 2.f * s + ch - fill, x + cwid, y + 2.f * s + ch), br);
+                    br->SetColor(wh::SkinInk(0.10f)); rt->FillRectangle(D2D1::RectF(x, y + 2.f * s, x + cwid, y + 2.f * s + ch), br);
+                    br->SetColor(tone(D2D1::ColorF(0.36f, 0.68f, 1.f), 0.9f)); rt->FillRectangle(D2D1::RectF(x, y + 2.f * s + ch - fill, x + cwid, y + 2.f * s + ch), br);
                 }
                 y += 26.f * s;
             }
         }
-        br->Release();
+        rt->SetTransform(D2D1::Matrix3x2F::Identity()); br->Release();
     }
-    Place(W, H);
-    if (!IsWindowVisible(g_win)) ShowWindow(g_win, SW_SHOWNA);
+    g_layer.End(0);
+    if (!IsWindowVisible(g_win)) { ShowWindow(g_win, SW_SHOWNA); if (!plain) g_behind.On(g_win, { 0, 0, ww, hh }); }
 }
 
 // ---- sampling thread: the counters are slow, so they never run on the thread that draws ---------------------------------------------------------
@@ -467,7 +471,7 @@ void SetVisible(bool v) {
         g_quick = true; Sample(); g_quick = false; Draw();
         g_wstop = CreateEventW(nullptr, TRUE, FALSE, nullptr); g_wthread = CreateThread(nullptr, 0, Worker, nullptr, 0, nullptr);
     } else {
-        StopWorker(); ShowWindow(g_win, SW_HIDE);
+        StopWorker(); g_behind.Off(); ShowWindow(g_win, SW_HIDE);
         EtwStop(); { EnterCriticalSection(&g_cs); g_st.sCpu = Series(); g_st.sGpu = Series(); g_st.sFps = Series(); LeaveCriticalSection(&g_cs); }
         static auto trim = (BOOL(WINAPI*)(HANDLE, SIZE_T, SIZE_T))GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "SetProcessWorkingSetSize"); if (trim) trim(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1);
     }
@@ -487,6 +491,7 @@ void LoadCfg() {
 LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
         case WM_STATS: if (g_visible) Draw(); return 0;
+        case wh::WM_BEHIND: if (g_visible && g_behind.News()) Draw(); return 0;   // what lies behind the glass changed
         case WM_HOTKEY: { bool v = !g_visible; wh::S().SetInt(L"Stats.Visible", v ? 1 : 0); g_cfg.visible = v; SetVisible(v); return 0; }
         case WM_NCHITTEST: return HTTRANSPARENT;
         case WM_MOUSEACTIVATE: return MA_NOACTIVATE;
@@ -501,9 +506,10 @@ bool Init() {
     InitializeCriticalSection(&g_cs); g_csInit = true;
     LoadCfg();
     WNDCLASSW wc = {}; wc.lpfnWndProc = WndProc; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = kClass; RegisterClassW(&wc);
-    g_win = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, kClass, L"", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, wc.hInstance, nullptr);
+    g_win = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, kClass, L"", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, wc.hInstance, nullptr);
     if (!g_win) return false;
-    g_layer.Create(g_win, 10, 10);
+    gfx::G().soft = true;   // a small picture, twice a second: the graphics card would only cost memory
+    if (!g_layer.Create(g_win, 10, 10)) return false;
     g_hot = RegisterHotKey(g_win, 1, MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT, VK_F10) ? 1 : 0;
     if (g_cfg.visible) SetVisible(true);
     return true;
