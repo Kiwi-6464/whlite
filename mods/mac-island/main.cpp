@@ -852,7 +852,6 @@ void Paint(ID2D1DeviceContext* rt) {
 
 void Render() {
     if (!g_surf.W() || g_hidden) return;
-    if (g_pacer.Running()) wh::Awake();   // not for the clock and the music bars
     g_behind.Shown(g_win, g_peek > 0.01f);
     ID2D1DeviceContext* rt = g_surf.Begin();
     if (!rt) return;
@@ -930,7 +929,7 @@ void Frame() {
     if (g_grow > 0.3f && (now - g_statTick) >= 1000) SampleStats();
     Render();
     bool settled = g_peek == g_peekT && g_peekV == 0.f && g_grow == g_growT && g_growV == 0.f && g_evW == wantEv && g_evV == 0.f && g_scroll == g_scrollFrom && g_pageAnim == g_scroll && g_pageV == 0.f;
-    if (!settled) { g_slowTimer = false; if (g_pacer.Start(g_win, kFrame)) KillTimer(g_win, kFrame); }
+    if (!settled) { wh::Awake(); g_slowTimer = false; if (g_pacer.Start(g_win, kFrame)) KillTimer(g_win, kFrame); }
     else if (g_peek == 0.f) { g_pacer.Stop(); KillTimer(g_win, kFrame); g_ticking = false; timeEndPeriod(1); g_last = 0; }
     else {
         bool animBars = g_v.has && g_v.playing && g_grow < 0.5f;
