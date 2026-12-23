@@ -1,4 +1,4 @@
-// Control panel (Wi-Fi, Bluetooth, music, brightness, volume, switches) as loose pieces of glass, replaces the default Windows quick-settings flyout.
+// Control panel (Wi-Fi, Bluetooth, music, brightness, volume, switches) as flat tiles on one sheet of glass, replaces the default Windows quick-settings flyout.
 // ShowControlPanel() blocks like ShowMenu: it returns when the panel is dismissed (click outside, Esc, or focus change).
 #pragma once
 #include "gfx.h"
@@ -404,7 +404,7 @@ struct Panel {
 };
 
 // Everything lies on a grid of four round buttons wide.
-constexpr float kCell = 68.f, kGut = 11.f, kBar = 58.f, kFoot = 30.f, kMargin = 26.f, kGap = 8.f;
+constexpr float kCell = 68.f, kGut = 11.f, kBar = 58.f, kFoot = 30.f, kFrame = 14.f, kMargin = kFrame + 26.f, kGap = 8.f;   // kFrame: how far the glass reaches around the tiles
 constexpr float kW = 4 * kCell + 3 * kGut, kH = 4 * kCell + 2 * kBar + 6 * kGut + kFoot;
 
 inline D2D1_RECT_F Grid(int col, int row, int cols, int rows = 1) { float q = kCell + kGut; return D2D1::RectF(col * q, row * q, (col + cols) * q - kGut, (row + rows) * q - kGut); }
@@ -501,7 +501,7 @@ inline void Paint(Panel& p, ID2D1DeviceContext* rt) {
     rt->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F(p.ox, p.oy)));
     ID2D1SolidColorBrush* br = nullptr;
     rt->CreateSolidColorBrush(D2D1::ColorF(0, 0, 0, 0), &br);
-    if (p.page) SkinBody(rt, D2D1::RectF(m, m, m + kW * dpi, m + kH * dpi), 28.f * dpi, dpi, p.pageT0 ? ease((now - p.pageT0) / 160.f) : e);
+    { float o = kFrame * dpi; SkinBody(rt, D2D1::RectF(m - o, m - o, m + kW * dpi + o, m + kH * dpi + o), 40.f * dpi, dpi, e); }
     auto R = [&](D2D1_RECT_F r) { return D2D1::RectF(m + r.left * dpi, m + r.top * dpi, m + r.right * dpi, m + r.bottom * dpi); };
     if (p.page && p.pageT0) {   // the list slides in from the right
         float q = std::min(1.f, (gfx::Ms() - p.pageT0) / 200.f), z = (1.f - q) * (1.f - q) * (1.f - q);
@@ -632,11 +632,11 @@ inline void Paint(Panel& p, ID2D1DeviceContext* rt) {
         return;   // the workers post WM_STATE when something changes
     }
 
-    // Loose pieces of glass; they come up one after the other.
+    // Flat tiles, no glass on glass; they come up one after the other.
     ULONGLONG from = std::max(p.t0, p.pageT0); float u = 0;   // how much of the piece being drawn is there
     auto piece = [&](int n, D2D1_RECT_F q, float rad) {
         D2D1_RECT_F r = R(q); u = ease(((float)(now - from) - n * 14.f) / 230.f); float s = 0.80f + 0.20f * u;
-        rt->SetTransform(D2D1::Matrix3x2F::Scale(s, s, D2D1::Point2F((r.left + r.right) / 2, (r.top + r.bottom) / 2))); SkinBody(rt, r, rad * dpi, dpi, u, PART_PIECE); return r;
+        rt->SetTransform(D2D1::Matrix3x2F::Scale(s, s, D2D1::Point2F((r.left + r.right) / 2, (r.top + r.bottom) / 2))); br->SetColor(SkinInk(0.11f * u)); rt->FillRoundedRectangle({ r, rad * dpi, rad * dpi }, br); return r;
     };
     auto text = [&](const wchar_t* s, IDWriteTextFormat* f, D2D1_RECT_F r, float a, DWRITE_TEXT_ALIGNMENT al = DWRITE_TEXT_ALIGNMENT_LEADING) {
         DWRITE_PARAGRAPH_ALIGNMENT was = f->GetParagraphAlignment(); f->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER); f->SetTextAlignment(al);
@@ -934,11 +934,10 @@ inline void ShowControlPanel(POINT anchor) {
 
     float mg = kMargin * p.dpi, W = kW * p.dpi, H = kH * p.dpi;
     MONITORINFO mi = { sizeof(mi) }; GetMonitorInfoW(MonitorFromPoint(anchor, MONITOR_DEFAULTTONEAREST), &mi);
-    float bx = anchor.x - W / 2.f, by = anchor.y - H - kGap * p.dpi;
+    float bx = anchor.x - W / 2.f, by = anchor.y - H - (kGap + kFrame) * p.dpi, gap = 6 + kFrame * p.dpi;
     float shift = 0;
-    if (bx + W > mi.rcWork.right - 6) { shift = (float)mi.rcWork.right - 6 - W - bx; bx += shift; }
-    if (bx < mi.rcWork.left + 6) bx = (float)mi.rcWork.left + 6;
-    if (by < mi.rcWork.top + 6) by = (float)mi.rcWork.top + 6;
+    if (bx + W > mi.rcWork.right - gap) { shift = mi.rcWork.right - gap - W - bx; bx += shift; }
+    bx = std::max(bx, mi.rcWork.left + gap); by = std::max(by, mi.rcWork.top + gap);
     p.ox = mg + W / 2.f - shift; p.oy = mg + H;
     int ww = (int)(W + 2 * mg), wh = (int)(H + 2 * mg);
     HWND h = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, L"whlite_control", L"", WS_POPUP, (int)(bx - mg), (int)(by - mg), ww, wh, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);

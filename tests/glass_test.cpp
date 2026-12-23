@@ -16,7 +16,7 @@ static void Pump(double ms) { double e = Now() + ms; MSG m; do { MsgWaitForMulti
 struct Win { HWND h; gfx::Surface s; void Make(int x, int y, int w, int hh) { h = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"glasstest", L"", WS_POPUP, x, y, w, hh, 0, 0, 0, 0); s.Create(h, w, hh); ShowWindow(h, SW_SHOWNA); } void Paint(unsigned c, float a = 1) { auto* rt = s.Begin(); rt->Clear(D2D1::ColorF(c, a)); s.End(0); } };
 static ID2D1DeviceContext* cx; static ID2D1Bitmap1 *own, *cpu;
 static unsigned See(wh::Glass& g, int x, int y) {   // draws the glass and reads one point of it
-    g.Take(); wh::g_back = &g; cx->SetTarget(own); cx->BeginDraw(); cx->Clear(D2D1::ColorF(0, 0)); wh::SkinBody(cx, D2D1::RectF(20, 20, 280, 180), 24, 1, 1, wh::PART_PIECE); cx->EndDraw(); cx->SetTarget(nullptr); wh::g_back = nullptr;
+    g.Take(); wh::g_back = &g; cx->SetTarget(own); cx->BeginDraw(); cx->Clear(D2D1::ColorF(0, 0)); wh::SkinBody(cx, D2D1::RectF(20, 20, 280, 180), 24, 1, 1, wh::PART_DOCK); cx->EndDraw(); cx->SetTarget(nullptr); wh::g_back = nullptr;
     cpu->CopyFromBitmap(nullptr, own, nullptr); D2D1_MAPPED_RECT m; cpu->Map(D2D1_MAP_OPTIONS_READ, &m); unsigned p = *(unsigned*)(m.bits + y * m.pitch + x * 4); cpu->Unmap(); return p;
 }
 static bool Is(unsigned p, unsigned c) { for (int s : { 0, 8, 16 }) if (std::abs((int)(p >> s & 255) - (int)(c >> s & 255)) > 26) return false; return p >> 24 > 250; }
@@ -45,7 +45,7 @@ int main(int argc, char** argv) {
 
     {   // on a real window, the way Windows puts it on screen: a second glass above it looks at the first one
         Win eye; eye.Make(X + 100, Y + 100, 300, 200); SetWindowPos(eye.h, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); wh::Glass e; e.On(eye.h, { 0, 0, 300, 200 }); double sum = 0; int got = 0;
-        auto show = [&] { g.Take(); auto* rt = top.s.Begin(); wh::g_back = &g; wh::SkinBody(rt, D2D1::RectF(4, 4, 296, 196), 24, 1, 1, wh::PART_PIECE); wh::g_back = nullptr; top.s.End(0); };
+        auto show = [&] { g.Take(); auto* rt = top.s.Begin(); wh::g_back = &g; wh::SkinBody(rt, D2D1::RectF(4, 4, 296, 196), 24, 1, 1, wh::PART_DOCK); wh::g_back = nullptr; top.s.End(0); };
         for (int i = 0; i < 20; i++) { Pump(10); show(); e.Take(); }
         for (int i = 0; i < 10; i++) { unsigned c = i % 2 ? 0x2060c0 : 0x7a2060; int n = g_told; a.Paint(c); double t = Now(); while (Now() - t < 500) { Pump(0); if (g_told != n) { n = g_told; show(); } if (Is(p = See(e, 150, 100), c)) { sum += Now() - t; got++; break; } } }
         printf("a real window of glass on screen: %d of 10, %.0f ms on average (seen through a second glass)\n", got, got ? sum / got : 0); CHECK(got == 10, "the glass on screen shows what is behind it, now %08x", p); DestroyWindow(eye.h);

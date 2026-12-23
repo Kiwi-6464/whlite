@@ -30,13 +30,17 @@ float4 look(float2 at, float r) {     // the picture at a point, softened over a
 
 float4 body(float4 c) {   // livelier, and calmer where text would drown in it; without a picture (yet) simply see-through
     float l = dot(c.rgb, float3(.30, .59, .11)), x = saturate((l - lerp(.30, .75, ink)) / lerp(.70, -.75, ink)), there = c.a * have;
-    float3 g = lerp(l + (c.rgb - l) * 1.12, ink, hold * x * x * (3 - 2 * x)); g = lerp(g, tint.rgb, tint.a);
+    float3 night = lerp(l + (c.rgb - l) * 1.12, 0, hold * x * x * (3 - 2 * x)), day = 1 - (1 - l) * (1 - hold) * lerp(.8, 1, smoothstep(.4, 1, 1 - l)) + (c.rgb - l) * .9;   // on a light page a dark spot shows as soft grey, strongest in its heart, so it never looks bigger than it is
+    float3 g = lerp(lerp(night, day, ink), tint.rgb, tint.a);
     return float4(lerp(tint.rgb * plain, g, there), lerp(plain, 1, there));
 }
 float4 lit(float4 g, float li) { return float4(g.rgb * (1 - li) + li, g.a + (1 - g.a) * li); }
 
 // A strong softness is worked out once for every new picture, colours and all, on a quarter of the size: the flat middle is then only one read.
-float4 calm(float2 at) { return lit(body(look(at, blur)), .05 * gleam); }
+float4 calm(float2 at) {   // four overlapping reads: as smooth as one very wide one, which would show the squares of the smallest picture
+    float o = blur * .42, r = blur * .56;
+    return lit(body((look(at + float2(-o, -o), r) + look(at + float2(o, -o), r) + look(at + float2(-o, o), r) + look(at + float2(o, o), r)) * .25), .05 * gleam);
+}
 float4 quart(float4 pos : SV_Position) : SV_Target { return calm(pos.xy * 4); }
 float4 wide(float2 at) { [branch] if (quarter.x > 0) return softened.SampleLevel(lin, at * quarter, 0); return calm(at); }
 float4 middle(float4 pos : SV_Position) : SV_Target { return wide(pos.xy - org) * fade; }
@@ -49,13 +53,8 @@ float4 ps(float4 pos : SV_Position) : SV_Target {
     float2 q = abs(p) - h + r, n = sign(p) * (min(q.x, q.y) > 0 ? q / length(q) : q.x > q.y ? float2(1, 0) : float2(0, 1));   // straight away from the edge
     float t = saturate(1 + d / edge), k = 1 - sqrt(saturate(1 - t * t));   // 0 where the slab is flat .. 1 at its edge; how much a round edge bends there
     float2 off = -n * bend * k, at = pos.xy - org; float4 c = wide(at + off);
-    [branch] if (t > .02) {   // sharper towards the rim, and there the colours do not bend alike (not to be seen when it is soft anyway)
-        float soft = min(blur * .45, 5 * px); float4 e = look(at + off, soft); [branch] if (t > .2 && soft < 2 * px) { e.r = look(at + off * .90, soft).r; e.b = look(at + off * 1.10, soft).b; }
-        c = lerp(c, lit(body(e), .05 * gleam), t);
-    }
 
-    // light: a thin line on the rim, brightest towards two opposite corners, and a soft glow inside the round edge
-    float up = dot(n, float2(-.50, -.866)), rim = smoothstep(-1.9 * px, -.8 * px, d) * gleam * (.24 + .76 * up * up) * (up > 0 ? 1 : .78);
-    float glow = t * t * t * gleam * (.05 + .22 * max(up, 0)), dark = t * t * .10 * max(-up, 0) * (1 - ink);
-    c.rgb *= 1 - dark; return (lit(c, saturate(rim + glow)) * in_ + float4(0, 0, 0, shade * (1 - in_))) * fade;
+    // light: a thin, calm line on the rim, a little brighter towards two opposite corners
+    float up = dot(n, float2(-.50, -.866)), rim = smoothstep(-1.9 * px, -.8 * px, d) * gleam * (.62 + .38 * up * up) * (up > 0 ? 1 : .80);
+    return (lit(c, saturate(rim + t * t * t * gleam * .06 * max(up, 0))) * in_ + float4(0, 0, 0, shade * (1 - in_))) * fade;
 }
