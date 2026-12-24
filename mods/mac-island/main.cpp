@@ -223,7 +223,7 @@ struct View {
 } g_v;
 
 HWND g_win;
-gfx::Surface g_surf;
+gfx::Surface g_surf; wh::Glass g_behind;
 RECT g_mon;
 int g_surfW, g_surfH;
 float g_dpi = 1.f;
@@ -852,9 +852,14 @@ void Paint(ID2D1DeviceContext* rt) {
 
 void Render() {
     if (!g_surf.W() || g_hidden) return;
-    ID2D1DeviceContext* rt = g_surf.Begin();
+    if (g_peek > 0.01f) {   // what the glass looks at: closed only the pill, in steps so it seldom changes
+        Shape s = Geo(); const float q = 32.f, m = Px(20.f); RECT r = { 0, 0, g_surfW, g_surfH };
+        if (g_growT == 0.f && g_grow < 0.02f) r = { (LONG)(std::floor(std::max(0.f, s.l - m) / q) * q), 0, (LONG)(std::ceil(std::min((float)g_surfW, s.r + m) / q) * q), (LONG)(std::ceil(std::min((float)g_surfH, s.b + m) / q) * q) };
+        g_behind.On(g_win, r);
+    } else g_behind.Off();
+    g_behind.Take(); ID2D1DeviceContext* rt = g_surf.Begin();
     if (!rt) return;
-    Paint(rt);
+    wh::g_back = &g_behind; Paint(rt); wh::g_back = nullptr;
     g_surf.End();
     UpdateRegion();
 }
@@ -923,7 +928,7 @@ void Frame() {
     g_peek = std::clamp(g_peek, 0.f, 1.f); g_grow = std::clamp(g_grow, 0.f, 1.f);
     if (g_grow > 0.3f && (now - g_statTick) >= 1000) SampleStats();
     Render();
-    bool settled = g_peek == g_peekT && g_peekV == 0.f && g_grow == g_growT && g_growV == 0.f && g_evW == wantEv && g_evV == 0.f && g_pageAnim == g_scroll && g_pageV == 0.f;
+    bool settled = g_peek == g_peekT && g_peekV == 0.f && g_grow == g_growT && g_growV == 0.f && g_evW == wantEv && g_evV == 0.f && g_pageAnim == g_scroll && g_pageV == 0.f && !g_behind.Fading();
     if (!settled) { wh::Awake(); g_slowTimer = false; if (g_pacer.Start(g_win, kFrame)) KillTimer(g_win, kFrame); }
     else if (g_peek == 0.f) { g_pacer.Stop(); KillTimer(g_win, kFrame); g_ticking = false; timeEndPeriod(1); g_last = 0; }
     else {
@@ -960,6 +965,7 @@ void SeekTo(LONG x) {
 
 LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
+        case wh::WM_BEHIND: if (!g_pacer.Running() && g_behind.News()) { Render(); if (g_behind.Fading()) Kick(); } return 0;   // what lies behind the glass changed
         case WM_TIMER:
             if (w == kFrame) Frame();
             else if (w == kPoll) {
@@ -992,7 +998,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
                     QUERY_USER_NOTIFICATION_STATE st = QUNS_ACCEPTS_NOTIFICATIONS;
                     SHQueryUserNotificationState(&st);
                     bool fs = g_cfg.hideFs && (st == QUNS_BUSY || st == QUNS_RUNNING_D3D_FULL_SCREEN || st == QUNS_PRESENTATION_MODE);
-                    if (fs != g_hidden) { g_hidden = fs; ShowWindow(g_win, fs ? SW_HIDE : SW_SHOWNA); if (!fs) Kick(); }
+                    if (fs != g_hidden) { g_hidden = fs; ShowWindow(g_win, fs ? SW_HIDE : SW_SHOWNA); if (fs) g_behind.Off(); else Kick(); }
                     if (!g_hidden) SetWindowPos(g_win, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
                 }
                 if (!g_hidden && (EventActive() || g_tick % 75 == 0)) Kick();   // clock: once every ~15 s is enough
@@ -1077,7 +1083,7 @@ bool Init() {
 void SettingsChanged() { LoadCfg(); g_surfW = 0; Place(); Kick(); }
 
 void Uninit() {
-    g_pacer.Stop();
+    g_pacer.Stop(); g_behind.Off();
     g_stopMedia = true; if (g_wake) SetEvent(g_wake);
     if (g_mediaThread) { WaitForSingleObject(g_mediaThread, 1500); CloseHandle(g_mediaThread); }
     if (g_vol) g_vol->Release();

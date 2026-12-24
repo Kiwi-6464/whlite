@@ -33,7 +33,7 @@ Click a tile and it folds out above the Dock.
 
 ## Dynamic Island
 
-Your music, the calendar, shortcuts and system figures at the top of the screen, in pitch black. Works with Spotify and your browser.
+Your music, the calendar, shortcuts and system figures at the top of the screen, in the same live glass as the Dock. Works with Spotify and your browser.
 
 <p align="center"><img src="docs/island.png" width="600" alt="Dynamic Island with music and shortcuts"></p>
 <p align="center"><img src="docs/island-stats.png" width="600" alt="Dynamic Island with processor, temperature, memory and disk"></p>
